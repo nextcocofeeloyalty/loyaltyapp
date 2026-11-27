@@ -525,3 +525,947 @@
 
     const DEFAULT_STATE = {
       pesosPerStar: 25,
+      clients: [
+        { id: 'NC-001', name: 'Bianca Reyes', contact: '@bianca.r', birthday: '04/18', baseStars: 92 },
+        { id: 'NC-002', name: 'Marco Santos', contact: '0917-555-0142', birthday: '09/12', baseStars: 44 },
+        { id: 'NC-003', name: 'Kuya Renzo', contact: '@renzo.brew', birthday: '11/27', baseStars: 146 },
+      ],
+      transactions: [
+        {
+          id: 'TX-101',
+          timestamp: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+          clientId: 'NC-001',
+          clientName: 'Bianca Reyes',
+          amount: 200,
+          starsDelta: 8,
+          type: 'PURCHASE',
+          note: 'Spanish Latte + Croissant',
+        },
+        {
+          id: 'TX-102',
+          timestamp: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+          clientId: 'NC-002',
+          clientName: 'Marco Santos',
+          amount: 150,
+          starsDelta: 6,
+          type: 'PURCHASE',
+          note: 'Iced Americano',
+        },
+      ],
+      feed: [
+        {
+          id: 'MSG-1',
+          timestamp: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+          clientId: 'NC-002',
+          clientName: 'Marco Santos',
+          amount: 150,
+          starsEarned: 6,
+          totalStars: 50,
+          tierLabel: 'Eligible: 50 Stars (Add-on / Pastry)',
+          type: 'PURCHASE',
+        },
+      ],
+    };
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          pesosPerStar: Number(parsed.pesosPerStar) > 0 ? Number(parsed.pesosPerStar) : 25,
+          clients: Array.isArray(parsed.clients) ? parsed.clients : cloneDefaultState().clients,
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          feed: Array.isArray(parsed.feed) ? parsed.feed : [],
+        };
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        return cloneDefaultState();
+      }
+    }
+
+    let appState = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+        showBanner('warning', 'Hindi ma-save ang data sa localStorage (posibleng naka-full ang storage o private mode).');
+      }
+    }
+
+    const el = {
+      headerRateLabel: document.getElementById('headerRateLabel'),
+      previewRateLabel: document.getElementById('previewRateLabel'),
+      previewClientName: document.getElementById('previewClientName'),
+      previewStarsEarned: document.getElementById('previewStarsEarned'),
+      usbQuickScanInput: document.getElementById('usbQuickScanInput'),
+      btnUsbLookup: document.getElementById('btnUsbLookup'),
+      inputCustomerId: document.getElementById('inputCustomerId'),
+      inputAmount: document.getElementById('inputAmount'),
+      purchaseForm: document.getElementById('purchaseForm'),
+      quickTestChips: document.getElementById('quickTestChips'),
+      messengerFeed: document.getElementById('messengerFeed'),
+      feedCountBadge: document.getElementById('feedCountBadge'),
+      customersTableBody: document.getElementById('customersTableBody'),
+      transactionsTableBody: document.getElementById('transactionsTableBody'),
+      cardsGrid: document.getElementById('cardsGrid'),
+      addClientForm: document.getElementById('addClientForm'),
+      newClientId: document.getElementById('newClientId'),
+      newClientName: document.getElementById('newClientName'),
+      newClientContact: document.getElementById('newClientContact'),
+      newClientBirthday: document.getElementById('newClientBirthday'),
+      btnToggleCamera: document.getElementById('btnToggleCamera'),
+      qrVideo: document.getElementById('qrVideo'),
+      qrCanvas: document.getElementById('qrCanvas'),
+      cameraPlaceholder: document.getElementById('cameraPlaceholder'),
+      scanOverlay: document.getElementById('scanOverlay'),
+      cameraStatusText: document.getElementById('cameraStatusText'),
+      statusBanner: document.getElementById('statusBanner'),
+      statusBannerBox: document.getElementById('statusBannerBox'),
+      statusBannerText: document.getElementById('statusBannerText'),
+      btnCloseBanner: document.getElementById('btnCloseBanner'),
+      rateModal: document.getElementById('rateModal'),
+      inputPesosPerStar: document.getElementById('inputPesosPerStar'),
+      excelCustomersPanel: document.getElementById('excelCustomersPanel'),
+      excelTransactionsPanel: document.getElementById('excelTransactionsPanel'),
+      subtabCustomers: document.getElementById('subtabCustomers'),
+      subtabTransactions: document.getElementById('subtabTransactions'),
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showBanner(type, message) {
+      if (!el.statusBanner || !el.statusBannerBox || !el.statusBannerText) return;
+      const styles = {
+        success: 'bg-emerald-50 text-emerald-950 border-emerald-300',
+        warning: 'bg-amber-50 text-amber-950 border-amber-300',
+        error: 'bg-red-50 text-red-950 border-red-300',
+        info: 'bg-latte-100 text-espresso-950 border-latte-300',
+      };
+      el.statusBannerBox.className = `rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border shadow-sm ${styles[type] || styles.info}`;
+      el.statusBannerText.textContent = message;
+      el.statusBanner.classList.remove('hidden');
+    }
+
+    function computeStarsForAmount(amount) {
+      const pesos = Math.max(0, Number(amount) || 0);
+      const rate = Math.max(1, Number(appState.pesosPerStar) || 25);
+      return Math.floor(pesos / rate);
+    }
+
+    function getClientStarStats(client) {
+      const clientTx = appState.transactions.filter(tx => tx.clientId === client.id);
+      const purchasedStars = clientTx
+        .filter(tx => Number(tx.starsDelta) > 0)
+        .reduce((sum, tx) => sum + Number(tx.starsDelta), 0);
+      const redeemedStars = clientTx
+        .filter(tx => Number(tx.starsDelta) < 0)
+        .reduce((sum, tx) => sum + Math.abs(Number(tx.starsDelta)), 0);
+      const earned = (Number(client.baseStars) || 0) + purchasedStars;
+      const balance = Math.max(0, earned - redeemedStars);
+
+      let tierLabel = `Building (${Math.max(0, 50 - balance)}⭐ to 50⭐ tier)`;
+      let badgeClass = 'bg-latte-100 text-espresso-800 border-latte-200';
+      if (balance >= 150) {
+        tierLabel = '150⭐ Tier: Free Meal / Whole Cake';
+        badgeClass = 'bg-amber-100 text-amber-950 border-amber-300';
+      } else if (balance >= 100) {
+        tierLabel = '100⭐ Tier: Free Signature Drink';
+        badgeClass = 'bg-emerald-100 text-emerald-950 border-emerald-300';
+      } else if (balance >= 50) {
+        tierLabel = '50⭐ Tier: Free Add-on / Pastry';
+        badgeClass = 'bg-caramel-500/20 text-espresso-950 border-caramel-500/40';
+      }
+
+      return { earned, redeemed: redeemedStars, balance, tierLabel, badgeClass };
+    }
+
+    function findClientById(rawId) {
+      const normalized = String(rawId || '').trim().toUpperCase();
+      if (!normalized) return null;
+      return appState.clients.find(c => String(c.id).trim().toUpperCase() === normalized) || null;
+    }
+
+    function switchMainTab(tabName) {
+      const views = {
+        scanner: document.getElementById('view-scanner'),
+        excel: document.getElementById('view-excel'),
+        clients: document.getElementById('view-clients'),
+      };
+      Object.entries(views).forEach(([key, node]) => {
+        if (!node) return;
+        if (key === tabName) {
+          node.classList.remove('hidden');
+        } else {
+          node.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-caramel-500 text-espresso-950 shadow transition cursor-pointer'
+          : 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-espresso-800 text-latte-200 hover:bg-espresso-700 transition cursor-pointer';
+      });
+
+      renderAll();
+    }
+
+    function switchExcelSubtab(subtab) {
+      if (subtab === 'customers') {
+        el.excelCustomersPanel.classList.remove('hidden');
+        el.excelTransactionsPanel.classList.add('hidden');
+        el.subtabCustomers.className = 'subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-bold bg-white text-espresso-900 border-t border-x border-latte-200 cursor-pointer';
+        el.subtabTransactions.className = 'subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-semibold text-espresso-700 hover:text-espresso-950 cursor-pointer';
+      } else {
+        el.excelCustomersPanel.classList.add('hidden');
+        el.excelTransactionsPanel.classList.remove('hidden');
+        el.subtabTransactions.className = 'subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-bold bg-white text-espresso-900 border-t border-x border-latte-200 cursor-pointer';
+        el.subtabCustomers.className = 'subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-semibold text-espresso-700 hover:text-espresso-950 cursor-pointer';
+      }
+    }
+
+    function updatePreview() {
+      const code = (el.inputCustomerId.value || '').trim().toUpperCase();
+      const amount = Number(el.inputAmount.value || 0);
+      const client = findClientById(code);
+      const stars = computeStarsForAmount(amount);
+
+      el.headerRateLabel.textContent = appState.pesosPerStar;
+      el.previewRateLabel.textContent = `₱${appState.pesosPerStar}`;
+      el.previewStarsEarned.textContent = stars;
+
+      if (!code) {
+        el.previewClientName.textContent = 'Select or scan ID';
+      } else if (client) {
+        const stats = getClientStarStats(client);
+        el.previewClientName.textContent = `${client.name} (${stats.balance}⭐ bal)`;
+      } else {
+        el.previewClientName.textContent = `${code} (New Suki on save)`;
+      }
+    }
+
+    function selectCustomerId(rawId, focusAmount = false) {
+      const clean = String(rawId || '').trim().toUpperCase();
+      if (!clean) return;
+      el.inputCustomerId.value = clean;
+      if (el.usbQuickScanInput) el.usbQuickScanInput.value = clean;
+      updatePreview();
+      const matched = findClientById(clean);
+      if (matched) {
+        showBanner('info', `Loaded ${matched.name} (${matched.id}) — Current balance: ${getClientStarStats(matched).balance} ⭐.`);
+      } else {
+        showBanner('warning', `ID "${clean}" not yet in list. Magre-register ito kapag nag-record ng purchase.`);
+      }
+      if (focusAmount) {
+        el.inputAmount.focus();
+        el.inputAmount.select();
+      }
+    }
+
+    function ensureClientExists(rawId) {
+      const cleanId = String(rawId || '').trim().toUpperCase();
+      let client = findClientById(cleanId);
+      if (!client) {
+        client = {
+          id: cleanId,
+          name: `Suki ${cleanId}`,
+          contact: '',
+          birthday: '',
+          baseStars: 0,
+        };
+        appState.clients.push(client);
+      }
+      return client;
+    }
+
+    function recordPurchase(rawId, rawAmount) {
+      const cleanId = String(rawId || '').trim().toUpperCase();
+      const cleanAmount = Math.max(0, Number(rawAmount) || 0);
+      if (!cleanId) {
+        showBanner('error', 'Maglagay muna ng Customer ID o mag-scan ng QR code.');
+        return;
+      }
+
+      const client = ensureClientExists(cleanId);
+      const starsEarned = computeStarsForAmount(cleanAmount);
+      const nowIso = new Date().toISOString();
+      const uniqueTxId = `TX-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+
+      appState.transactions.unshift({
+        id: uniqueTxId,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: cleanAmount,
+        starsDelta: starsEarned,
+        type: 'PURCHASE',
+        note: `Scan purchase ₱${cleanAmount}`,
+      });
+
+      const stats = getClientStarStats(client);
+      appState.feed.unshift({
+        id: `MSG-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: cleanAmount,
+        starsEarned,
+        totalStars: stats.balance,
+        tierLabel: stats.tierLabel,
+        type: 'PURCHASE',
+      });
+
+      saveState();
+      renderAll();
+      showBanner('success', `Recorded ₱${cleanAmount} for ${client.name} (+${starsEarned} ⭐ earned • Balance: ${stats.balance} ⭐).`);
+    }
+
+    function redeemReward(clientId, cost, rewardName) {
+      const client = findClientById(clientId);
+      if (!client) return;
+      const stats = getClientStarStats(client);
+      if (stats.balance < cost) {
+        showBanner('warning', `Kulang ang stars ni ${client.name} (${stats.balance}⭐ / ${cost}⭐ needed para sa ${rewardName}).`);
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const uniqueRedeemId = `RD-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+
+      appState.transactions.unshift({
+        id: uniqueRedeemId,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: 0,
+        starsDelta: -Math.abs(cost),
+        type: 'REDEEM',
+        note: `Redeemed ${cost}⭐: ${rewardName}`,
+      });
+
+      const updatedStats = getClientStarStats(client);
+      appState.feed.unshift({
+        id: `MSG-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: 0,
+        starsEarned: -Math.abs(cost),
+        totalStars: updatedStats.balance,
+        tierLabel: `Redeemed: ${rewardName}`,
+        type: 'REDEEM',
+      });
+
+      saveState();
+      renderAll();
+      showBanner('success', `Redeemed ${rewardName} (${cost}⭐) for ${client.name}. Remaining balance: ${updatedStats.balance} ⭐.`);
+    }
+
+    let cameraStream = null;
+    let scanFrameId = null;
+    let isCameraActive = false;
+
+    function stopCamera() {
+      isCameraActive = false;
+      if (scanFrameId) {
+        cancelAnimationFrame(scanFrameId);
+        scanFrameId = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      if (el.qrVideo) {
+        el.qrVideo.srcObject = null;
+        el.qrVideo.classList.add('hidden');
+      }
+      if (el.scanOverlay) el.scanOverlay.classList.add('hidden');
+      if (el.cameraPlaceholder) el.cameraPlaceholder.classList.remove('hidden');
+      if (el.btnToggleCamera) el.btnToggleCamera.textContent = 'Start Camera';
+    }
+
+    function scanVideoFrame() {
+      if (!isCameraActive || !el.qrVideo || !el.qrCanvas) return;
+
+      if (el.qrVideo.readyState === el.qrVideo.HAVE_ENOUGH_DATA) {
+        const width = el.qrVideo.videoWidth;
+        const height = el.qrVideo.videoHeight;
+        if (width > 0 && height > 0) {
+          el.qrCanvas.width = width;
+          el.qrCanvas.height = height;
+          const ctx = el.qrCanvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(el.qrVideo, 0, 0, width, height);
+          const imageData = ctx.getImageData(0, 0, width, height);
+
+          if (typeof jsQR === 'function') {
+            const code = jsQR(imageData.data, width, height, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data && code.data.trim()) {
+              const scannedValue = code.data.trim().toUpperCase();
+              stopCamera();
+              el.cameraStatusText.textContent = `Scanned QR: ${scannedValue}`;
+              selectCustomerId(scannedValue, true);
+              return;
+            }
+          }
+        }
+      }
+
+      scanFrameId = requestAnimationFrame(scanVideoFrame);
+    }
+
+    async function startCamera() {
+      if (!el.cameraStatusText) return;
+
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        const msg = 'Hindi available ang camera API sa browser o connection na ito (kailangan ng HTTPS at browser na may camera support). Gamitin muna ang Quick ID / Test Chips sa ibaba.';
+        el.cameraStatusText.textContent = msg;
+        showBanner('warning', msg);
+        return;
+      }
+
+      el.cameraStatusText.textContent = 'Humihingi ng camera access...';
+      if (el.btnToggleCamera) el.btnToggleCamera.textContent = 'Starting...';
+
+      try {
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false,
+          });
+        } catch (facingErr) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        }
+
+        cameraStream = stream;
+        isCameraActive = true;
+        el.qrVideo.srcObject = stream;
+        el.qrVideo.classList.remove('hidden');
+        el.cameraPlaceholder.classList.add('hidden');
+        el.scanOverlay.classList.remove('hidden');
+        el.btnToggleCamera.textContent = 'Stop Camera';
+        el.cameraStatusText.textContent = 'Camera active — itapat ang QR card sa loob ng frame.';
+
+        await el.qrVideo.play();
+        scanFrameId = requestAnimationFrame(scanVideoFrame);
+      } catch (err) {
+        stopCamera();
+        const reason = err && err.name
+          ? `${err.name}: ${err.message || 'Camera access failed'}`
+          : 'Walang nakitang camera o na-block ang permission.';
+        el.cameraStatusText.textContent = reason;
+        showBanner('error', `Hindi mabuksan ang camera (${reason}). Puwede mong i-type ang Customer ID o i-tap ang Quick Test QR Chips.`);
+      }
+    }
+
+    function toggleCamera() {
+      if (isCameraActive) {
+        stopCamera();
+        el.cameraStatusText.textContent = 'Camera stopped.';
+      } else {
+        startCamera();
+      }
+    }
+
+    function buildCardQrSvg(codeText) {
+      if (typeof qrcode === 'function') {
+        try {
+          const qr = qrcode(0, 'M');
+          qr.addData(String(codeText));
+          qr.make();
+          const svgTag = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+          return svgTag.replace(
+            '<svg ',
+            `<svg class="w-20 h-20 rounded-xl bg-white p-1.5 border border-latte-300 shrink-0 shadow-xs" aria-label="Scannable QR code for ${escapeHtml(codeText)}" `
+          );
+        } catch (err) {
+          console.error('QR generation fallback triggered:', err);
+        }
+      }
+      return `<div class="w-20 h-20 rounded-xl bg-white text-espresso-950 font-mono text-xs font-bold flex items-center justify-center border border-latte-300">${escapeHtml(codeText)}</div>`;
+    }
+
+    function downloadDigitalCardPng(client) {
+      const stats = getClientStarStats(client);
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 420);
+      grad.addColorStop(0, '#140c08');
+      grad.addColorStop(0.55, '#24140c');
+      grad.addColorStop(1, '#52301e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 420);
+
+      ctx.strokeStyle = '#c47d3b';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, 18, 684, 384);
+
+      ctx.fillStyle = '#c47d3b';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('NEXT.CO COFFEE • SUKI LOYALTY CARD', 44, 66);
+
+      ctx.fillStyle = '#fbf8f4';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText(String(client.name || 'Suki Member'), 44, 132);
+
+      ctx.fillStyle = '#dcc5a6';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText(`Card ID: ${client.id}`, 44, 176);
+      if (client.contact) {
+        ctx.fillText(`Contact: ${client.contact}`, 44, 212);
+      }
+
+      ctx.fillStyle = '#c47d3b';
+      ctx.font = 'bold 32px Inter, sans-serif';
+      ctx.fillText(`Balance: ${stats.balance} ⭐`, 44, 286);
+
+      ctx.fillStyle = '#f5efe6';
+      ctx.font = '500 18px Inter, sans-serif';
+      ctx.fillText(stats.tierLabel, 44, 326);
+
+      if (typeof qrcode === 'function') {
+        try {
+          const qr = qrcode(0, 'M');
+          qr.addData(String(client.id));
+          qr.make();
+          const count = qr.getModuleCount();
+          const qrSize = 180;
+          const qrX = 492;
+          const qrY = 115;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
+          const cell = qrSize / count;
+          ctx.fillStyle = '#140c08';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+              }
+            }
+          }
+        } catch (qrErr) {
+          console.error('QR canvas draw error:', qrErr);
+        }
+      }
+
+      const link = document.createElement('a');
+      link.download = `${client.id}-nextco-loyalty-card.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showBanner('success', `Downloaded loyalty card PNG for ${client.name} (${client.id}).`);
+    }
+
+    function exportCsv(filename, headers, rows) {
+      const escapeCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csvLines = [
+        headers.map(escapeCell).join(','),
+        ...rows.map(r => r.map(escapeCell).join(',')),
+      ];
+      const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showBanner('success', `Exported ${filename}.`);
+    }
+
+    function renderQuickTestChips() {
+      if (!el.quickTestChips) return;
+      el.quickTestChips.innerHTML = appState.clients.map(c => {
+        const stats = getClientStarStats(c);
+        return `
+          <button
+            type="button"
+            data-chip-id="${escapeHtml(c.id)}"
+            class="chip-btn px-2.5 py-1.5 rounded-xl bg-latte-100 hover:bg-latte-200 active:scale-95 border border-latte-300 text-xs font-semibold text-espresso-900 transition cursor-pointer"
+          >
+            ${escapeHtml(c.id)} • ${escapeHtml(c.name)} (${stats.balance}⭐)
+          </button>
+        `;
+      }).join('');
+
+      el.quickTestChips.querySelectorAll('.chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectCustomerId(btn.dataset.chipId, true);
+        });
+      });
+    }
+
+    function renderMessengerFeed() {
+      if (!el.messengerFeed || !el.feedCountBadge) return;
+      el.feedCountBadge.textContent = `${appState.feed.length} ${appState.feed.length === 1 ? 'update' : 'updates'}`;
+
+      if (!appState.feed.length) {
+        el.messengerFeed.innerHTML = `
+          <div class="text-center py-8 text-xs text-espresso-700">
+            Wala pang scan updates. Pumili ng test ID o mag-record ng purchase sa itaas.
+          </div>
+        `;
+        return;
+      }
+
+      el.messengerFeed.innerHTML = appState.feed.map(item => {
+        const timeText = new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const isRedeem = item.type === 'REDEEM';
+        const deltaText = isRedeem
+          ? `${item.starsEarned} ⭐ redeemed`
+          : `+${item.starsEarned} ⭐ earned (₱${item.amount})`;
+
+        return `
+          <div class="bubble-in rounded-2xl bg-white border border-latte-200 p-3.5 shadow-2xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm text-espresso-950">
+                ${escapeHtml(item.clientName)} <span class="font-mono text-xs text-espresso-600">(${escapeHtml(item.clientId)})</span>
+              </span>
+              <span class="text-[11px] text-espresso-600 shrink-0">${escapeHtml(timeText)}</span>
+            </div>
+            <p class="text-xs font-semibold ${isRedeem ? 'text-amber-800' : 'text-emerald-800'}">
+              ${escapeHtml(deltaText)} • Balance: <strong>${escapeHtml(item.totalStars)} ⭐</strong>
+            </p>
+            <p class="text-[11px] text-espresso-700">${escapeHtml(item.tierLabel)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderExcelTables() {
+      if (el.customersTableBody) {
+        el.customersTableBody.innerHTML = appState.clients.map(c => {
+          const stats = getClientStarStats(c);
+          const redeemBtn = stats.balance >= 50
+            ? `<button type="button" data-redeem-id="${escapeHtml(c.id)}" data-redeem-cost="50" data-redeem-label="Add-on / Pastry" class="redeem-btn px-2 py-1 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-[11px] cursor-pointer">Redeem 50⭐</button>`
+            : `<span class="text-[11px] text-espresso-500">—</span>`;
+
+          return `
+            <tr class="hover:bg-latte-50/80">
+              <td class="py-2 px-2.5 font-mono font-bold text-espresso-900">${escapeHtml(c.id)}</td>
+              <td class="py-2 px-2.5 font-semibold text-espresso-950">${escapeHtml(c.name)}</td>
+              <td class="py-2 px-2.5 text-right font-medium text-espresso-800">${stats.earned}</td>
+              <td class="py-2 px-2.5 text-right font-medium text-espresso-800">${stats.redeemed}</td>
+              <td class="py-2 px-2.5 text-right font-extrabold text-espresso-950">${stats.balance} ⭐</td>
+              <td class="py-2 px-2.5">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${stats.badgeClass}">
+                  ${escapeHtml(stats.tierLabel)}
+                </span>
+              </td>
+              <td class="py-2 px-2.5 text-center">${redeemBtn}</td>
+            </tr>
+          `;
+        }).join('');
+
+        el.customersTableBody.querySelectorAll('.redeem-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            redeemReward(btn.dataset.redeemId, Number(btn.dataset.redeemCost), btn.dataset.redeemLabel);
+          });
+        });
+      }
+
+      if (el.transactionsTableBody) {
+        el.transactionsTableBody.innerHTML = appState.transactions.map(tx => {
+          const dt = new Date(tx.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const starStr = Number(tx.starsDelta) > 0 ? `+${tx.starsDelta} ⭐` : `${tx.starsDelta} ⭐`;
+          return `
+            <tr class="hover:bg-latte-50/80">
+              <td class="py-2 px-2.5 text-espresso-700 whitespace-nowrap">${escapeHtml(dt)}</td>
+              <td class="py-2 px-2.5 font-mono font-bold text-espresso-900">${escapeHtml(tx.clientId)}</td>
+              <td class="py-2 px-2.5 font-semibold text-espresso-950">${escapeHtml(tx.clientName)}</td>
+              <td class="py-2 px-2.5 text-right font-medium text-espresso-900">₱${Number(tx.amount || 0)}</td>
+              <td class="py-2 px-2.5 text-right font-bold ${Number(tx.starsDelta) >= 0 ? 'text-emerald-700' : 'text-amber-800'}">${escapeHtml(starStr)}</td>
+              <td class="py-2 px-2.5 text-espresso-700">${escapeHtml(tx.note || tx.type)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderCardsGrid() {
+      if (!el.cardsGrid) return;
+      el.cardsGrid.innerHTML = appState.clients.map(c => {
+        const stats = getClientStarStats(c);
+        return `
+          <div class="rounded-3xl bg-espresso-900 text-latte-50 p-4 border border-espresso-800 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-caramel-500">next.co coffee • ${escapeHtml(c.id)}</p>
+                <h3 class="text-base font-bold truncate">${escapeHtml(c.name)}</h3>
+                <p class="text-xs text-latte-300 truncate">${escapeHtml(c.contact || 'No contact')} ${c.birthday ? `• Bday ${escapeHtml(c.birthday)}` : ''}</p>
+                <p class="text-sm font-extrabold text-caramel-500 pt-1">${stats.balance} ⭐ Balance</p>
+                <p class="text-[11px] text-latte-200">${escapeHtml(stats.tierLabel)}</p>
+              </div>
+              ${buildCardQrSvg(c.id)}
+            </div>
+            <div class="flex items-center gap-2 pt-1 border-t border-espresso-800">
+              <button
+                type="button"
+                data-use-id="${escapeHtml(c.id)}"
+                class="use-card-btn flex-1 py-2 px-3 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-xs transition cursor-pointer"
+              >
+                Use in Scanner
+              </button>
+              <button
+                type="button"
+                data-dl-id="${escapeHtml(c.id)}"
+                class="dl-card-btn py-2 px-3 rounded-xl bg-espresso-800 hover:bg-espresso-700 text-latte-100 font-semibold text-xs border border-espresso-700 transition cursor-pointer"
+              >
+                ⬇ PNG Card
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.cardsGrid.querySelectorAll('.use-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchMainTab('scanner');
+          selectCustomerId(btn.dataset.useId, true);
+        });
+      });
+
+      el.cardsGrid.querySelectorAll('.dl-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = findClientById(btn.dataset.dlId);
+          if (target) downloadDigitalCardPng(target);
+        });
+      });
+    }
+
+    function renderAll() {
+      updatePreview();
+      renderQuickTestChips();
+      renderMessengerFeed();
+      renderExcelTables();
+      renderCardsGrid();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+      });
+
+      if (el.subtabCustomers) {
+        el.subtabCustomers.addEventListener('click', () => switchExcelSubtab('customers'));
+      }
+      if (el.subtabTransactions) {
+        el.subtabTransactions.addEventListener('click', () => switchExcelSubtab('transactions'));
+      }
+
+      if (el.btnToggleCamera) {
+        el.btnToggleCamera.addEventListener('click', toggleCamera);
+      }
+
+      if (el.btnUsbLookup) {
+        el.btnUsbLookup.addEventListener('click', () => {
+          selectCustomerId(el.usbQuickScanInput.value, true);
+        });
+      }
+
+      if (el.usbQuickScanInput) {
+        el.usbQuickScanInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            selectCustomerId(el.usbQuickScanInput.value, true);
+          }
+        });
+      }
+
+      if (el.inputCustomerId) {
+        el.inputCustomerId.addEventListener('input', updatePreview);
+      }
+      if (el.inputAmount) {
+        el.inputAmount.addEventListener('input', updatePreview);
+      }
+
+      if (el.purchaseForm) {
+        el.purchaseForm.addEventListener('submit', e => {
+          e.preventDefault();
+          recordPurchase(el.inputCustomerId.value, el.inputAmount.value);
+        });
+      }
+
+      if (el.addClientForm) {
+        el.addClientForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const name = (el.newClientName.value || '').trim();
+          if (!name) return;
+
+          let customId = (el.newClientId.value || '').trim().toUpperCase();
+          if (!customId) {
+            let nextNum = appState.clients.length + 1;
+            do {
+              customId = `NC-${String(nextNum).padStart(3, '0')}`;
+              nextNum++;
+            } while (findClientById(customId));
+          } else if (findClientById(customId)) {
+            showBanner('warning', `Card ID ${customId} is already in use. Gumamit ng ibang ID o iwanang blank para auto-generate.`);
+            return;
+          }
+
+          appState.clients.push({
+            id: customId,
+            name,
+            contact: (el.newClientContact.value || '').trim(),
+            birthday: (el.newClientBirthday.value || '').trim(),
+            baseStars: 0,
+          });
+
+          saveState();
+          el.addClientForm.reset();
+          renderAll();
+          showBanner('success', `Created loyalty card ${customId} for ${name}.`);
+        });
+      }
+
+      const btnOpenRateModal = document.getElementById('btnOpenRateModal');
+      const btnCloseRateModal = document.getElementById('btnCloseRateModal');
+      const btnCancelRate = document.getElementById('btnCancelRate');
+      const btnSaveRate = document.getElementById('btnSaveRate');
+
+      const closeRateModal = () => {
+        if (el.rateModal) el.rateModal.classList.add('hidden');
+      };
+
+      if (btnOpenRateModal) {
+        btnOpenRateModal.addEventListener('click', () => {
+          el.inputPesosPerStar.value = appState.pesosPerStar;
+          el.rateModal.classList.remove('hidden');
+        });
+      }
+      if (btnCloseRateModal) btnCloseRateModal.addEventListener('click', closeRateModal);
+      if (btnCancelRate) btnCancelRate.addEventListener('click', closeRateModal);
+      if (btnSaveRate) {
+        btnSaveRate.addEventListener('click', () => {
+          const nextRate = Math.max(1, Math.min(1000, Number(el.inputPesosPerStar.value) || 25));
+          appState.pesosPerStar = nextRate;
+          saveState();
+          closeRateModal();
+          renderAll();
+          showBanner('success', `Star rate updated: ₱${nextRate} = 1 ⭐.`);
+        });
+      }
+
+      const btnResetDemo = document.getElementById('btnResetDemo');
+      if (btnResetDemo) {
+        btnResetDemo.addEventListener('click', () => {
+          stopCamera();
+          appState = cloneDefaultState();
+          saveState();
+          renderAll();
+          showBanner('info', 'Demo data restored to default.');
+        });
+      }
+
+      if (el.btnCloseBanner) {
+        el.btnCloseBanner.addEventListener('click', () => {
+          el.statusBanner.classList.add('hidden');
+        });
+      }
+
+      const btnExportCustomersCsv = document.getElementById('btnExportCustomersCsv');
+      if (btnExportCustomersCsv) {
+        btnExportCustomersCsv.addEventListener('click', () => {
+          const rows = appState.clients.map(c => {
+            const st = getClientStarStats(c);
+            return [c.id, c.name, c.contact || '', c.birthday || '', st.earned, st.redeemed, st.balance, st.tierLabel];
+          });
+          exportCsv('nextco-customers.csv', ['Card ID', 'Name', 'Contact', 'Birthday', 'Earned', 'Redeemed', 'Balance', 'Reward Tier'], rows);
+        });
+      }
+
+      const btnExportTxCsv = document.getElementById('btnExportTxCsv');
+      if (btnExportTxCsv) {
+        btnExportTxCsv.addEventListener('click', () => {
+          const rows = appState.transactions.map(tx => [
+            tx.id, tx.timestamp, tx.clientId, tx.clientName, tx.amount || 0, tx.starsDelta || 0, tx.note || tx.type
+          ]);
+          exportCsv('nextco-transactions.csv', ['TX ID', 'Timestamp', 'Card ID', 'Name', 'Amount', 'Stars Delta', 'Details'], rows);
+        });
+      }
+
+      const btnExportSyncJson = document.getElementById('btnExportSyncJson');
+      if (btnExportSyncJson) {
+        btnExportSyncJson.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `nextco-sync-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showBanner('success', 'Exported sync JSON file.');
+        });
+      }
+
+      const inputImportSyncJson = document.getElementById('inputImportSyncJson');
+      if (inputImportSyncJson) {
+        inputImportSyncJson.addEventListener('change', async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const incoming = JSON.parse(text);
+            if (!Array.isArray(incoming.clients) || !Array.isArray(incoming.transactions)) {
+              throw new Error('Invalid sync file structure');
+            }
+
+            incoming.clients.forEach(incClient => {
+              if (!incClient || !incClient.id) return;
+              const existing = findClientById(incClient.id);
+              if (!existing) {
+                appState.clients.push({
+                  id: String(incClient.id).toUpperCase(),
+                  name: incClient.name || incClient.id,
+                  contact: incClient.contact || '',
+                  birthday: incClient.birthday || '',
+                  baseStars: Number(incClient.baseStars) || 0,
+                });
+              }
+            });
+
+            const existingTxIds = new Set(appState.transactions.map(t => t.id));
+            incoming.transactions.forEach(incTx => {
+              if (incTx && incTx.id && !existingTxIds.has(incTx.id)) {
+                appState.transactions.push(incTx);
+                existingTxIds.add(incTx.id);
+              }
+            });
+
+            appState.transactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            saveState();
+            renderAll();
+            showBanner('success', `Merged records from ${file.name}.`);
+          } catch (err) {
+            showBanner('error', `Hindi ma-import ang JSON file: ${err.message}`);
+          } finally {
+            inputImportSyncJson.value = '';
+          }
+        });
+      }
+    }
+
+    bindEvents();
+    renderAll();
+  </script>
+</body>
+</html>
