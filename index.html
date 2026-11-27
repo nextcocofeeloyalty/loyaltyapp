@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>next.co Coffee — Loyalty Points & QR Scanner</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- jsQR for live camera QR decoding -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <!-- QRCode Generator for real scannable customer cards -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            espresso: {
+              950: '#140c08',
+              900: '#24140c',
+              800: '#382014',
+              700: '#52301e',
+              600: '#6f422a',
+            },
+            latte: {
+              50: '#fbf8f4',
+              100: '#f5efe6',
+              200: '#eadcc8',
+              300: '#dcc5a6',
+            },
+            caramel: {
+              500: '#c47d3b',
+              600: '#a86429',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #fbf8f4;
+      color: #24140c;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle scanline animation for camera viewfinder */
+    @keyframes scanSweep {
+      0% { top: 8%; opacity: 0.35; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.35; }
+    }
+
+    .scan-line {
+      animation: scanSweep 2.4s ease-in-out infinite;
+    }
+
+    /* Smooth Messenger-style bubble pop-in */
+    @keyframes bubbleIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .bubble-in {
+      animation: bubbleIn 0.25s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbars for tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d6c3aa;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Bar / Brand Header -->
+  <header class="sticky top-0 z-30 bg-espresso-900 text-latte-50 border-b border-espresso-800 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-caramel-500 text-espresso-950 font-extrabold flex items-center justify-center shrink-0 shadow-inner">
+          ☕
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-base tracking-tight truncate">next.co coffee</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-espresso-800 text-latte-200 border border-espresso-700">
+              Offline Ready
+            </span>
+          </div>
+          <p class="text-[11px] text-latte-300 truncate">Loyalty Scanner &amp; Live Excel Sheet Prototype</p>
+        </div>
+      </div>
+
+      <!-- Quick Rate & Reset Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btnOpenRateModal"
+          type="button"
+          class="px-2.5 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-700 active:scale-95 text-xs font-medium text-latte-100 border border-espresso-700 transition cursor-pointer"
+          title="Adjust Star Earning Rate"
+        >
+          ₱<span id="headerRateLabel">25</span> = ⭐1
+        </button>
+        <button
+          id="btnResetDemo"
+          type="button"
+          class="px-2.5 py-2 rounded-xl bg-espresso-800 hover:bg-red-900/70 active:scale-95 text-xs font-medium text-latte-200 border border-espresso-700 transition cursor-pointer"
+          title="Reset Demo Data"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile-First Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2.5 grid grid-cols-3 gap-1.5" aria-label="Primary Views">
+      <button
+        id="tabScanner"
+        type="button"
+        data-tab="scanner"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-caramel-500 text-espresso-950 shadow transition cursor-pointer"
+      >
+        <span>📷</span>
+        <span>Scan &amp; Chat</span>
+      </button>
+      <button
+        id="tabExcel"
+        type="button"
+        data-tab="excel"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-espresso-800 text-latte-200 hover:bg-espresso-700 transition cursor-pointer"
+      >
+        <span>📊</span>
+        <span>Excel Server</span>
+      </button>
+      <button
+        id="tabClients"
+        type="button"
+        data-tab="clients"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-espresso-800 text-latte-200 hover:bg-espresso-700 transition cursor-pointer"
+      >
+        <span>🪪</span>
+        <span>Cards &amp; Suki</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Inline Notification / Status Banner (No alert() or confirm()) -->
+  <div id="statusBanner" class="hidden max-w-3xl w-full mx-auto px-4 pt-3">
+    <div id="statusBannerBox" class="rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border shadow-sm">
+      <span id="statusBannerText"></span>
+      <button id="btnCloseBanner" type="button" class="text-xs font-bold opacity-70 hover:opacity-100 px-1.5 py-0.5 cursor-pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-4 space-y-5">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: SCANNER + MESSENGER-STYLE INSTANT LOG             -->
+    <!-- ========================================================= -->
+    <section id="view-scanner" class="space-y-4">
+
+      <!-- Universal Multi-Device Scanner Card -->
+      <div class="bg-white rounded-3xl border border-latte-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-latte-100 flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-espresso-900">Universal QR Scanner (Phone / Tablet / PC)</h1>
+            <p class="text-xs text-espresso-700">Gamitin ang camera, USB barcode scanner, o i-type ang Customer ID.</p>
+          </div>
+          <button
+            id="btnToggleCamera"
+            type="button"
+            class="px-3.5 py-2.5 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-95 text-xs sm:text-sm font-semibold text-latte-50 transition cursor-pointer shrink-0"
+          >
+            Start Camera
+          </button>
+        </div>
+
+        <!-- USB Scanner / Quick Keyboard Entry Strip (No Camera Needed) -->
+        <div class="px-4 pt-3.5 pb-2 bg-latte-100/70 border-b border-latte-200">
+          <label for="usbQuickScanInput" class="flex items-center justify-between text-xs font-bold text-espresso-900 mb-1.5">
+            <span>⌨️ USB Scanner / Quick ID Lookup (Press Enter)</span>
+            <span class="text-[11px] font-medium text-espresso-600">Works on PC, Tablet &amp; Phone</span>
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="usbQuickScanInput"
+              type="text"
+              placeholder="Scan barcode or type ID (e.g. NC-001) + Enter..."
+              autocomplete="off"
+              class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white border border-latte-300 focus:border-caramel-500 focus:ring-2 focus:ring-caramel-500/20 outline-none text-sm font-bold text-espresso-950 uppercase"
+            />
+            <button
+              id="btnUsbLookup"
+              type="button"
+              class="px-4 py-2.5 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-95 text-xs font-bold text-latte-50 transition cursor-pointer shrink-0"
+            >
+              Load ID
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Camera Viewport -->
+        <div class="p-4 bg-latte-50/70">
+          <div id="cameraContainer" class="relative w-full aspect-[4/3] max-h-64 mx-auto rounded-2xl bg-espresso-950 overflow-hidden flex items-center justify-center border border-espresso-800">
+            <video id="qrVideo" class="w-full h-full object-cover hidden" playsinline muted></video>
+            <canvas id="qrCanvas" class="hidden"></canvas>
+
+            <!-- Idle Camera Placeholder -->
+            <div id="cameraPlaceholder" class="text-center px-5 py-5 space-y-2">
+              <div class="w-11 h-11 mx-auto rounded-2xl bg-espresso-800 text-caramel-500 flex items-center justify-center text-xl">
+                📱
+              </div>
+              <p class="text-sm font-semibold text-latte-100">Phone / Tablet Camera Standby</p>
+              <p class="text-xs text-latte-300 max-w-xs mx-auto">
+                Tap <strong>Start Camera</strong> to scan QR cards on mobile, or use the <strong>USB Scanner / Quick ID</strong> bar above on PC.
+              </p>
+            </div>
+
+            <!-- Active Scan Reticle Overlay -->
+            <div id="scanOverlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div class="w-44 h-44 sm:w-52 sm:h-52 border-2 border-caramel-500/90 rounded-2xl relative shadow-[0_0_0_9999px_rgba(20,12,8,0.42)]">
+                <div class="scan-line absolute left-2 right-2 h-0.5 bg-caramel-500 shadow-[0_0_10px_#c47d3b]"></div>
+              </div>
+            </div>
+          </div>
+
+          <p id="cameraStatusText" class="mt-2 text-[11px] text-center text-espresso-700 font-medium">
+            Tip: Camera works over HTTPS (e.g., Netlify Drop / GitHub Pages). PC &amp; USB scanners work 100% offline!
+          </p>
+        </div>
+
+        <!-- Purchase Entry Form -->
+        <form id="purchaseForm" class="p-4 pt-2 space-y-3.5">
+          <!-- Quick Sample QR Test Pills -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-espresso-800">Quick Test QR Codes (1-Tap Fill):</span>
+              <span class="text-[11px] text-espresso-600">Tap to simulate scan</span>
+            </div>
+            <div id="quickTestChips" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically from clients -->
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Customer ID Input -->
+            <div>
+              <label for="inputCustomerId" class="block text-xs font-semibold text-espresso-800 mb-1">
+                Customer ID / QR Code
+              </label>
+              <input
+                id="inputCustomerId"
+                type="text"
+                placeholder="e.g. NC-001"
+                required
+                class="w-full px-3.5 py-3 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 focus:ring-2 focus:ring-caramel-500/20 outline-none text-sm font-semibold text-espresso-900 uppercase"
+              />
+            </div>
+
+            <!-- Purchase Amount Input -->
+            <div>
+              <label for="inputAmount" class="block text-xs font-semibold text-espresso-800 mb-1">
+                Purchase Amount (₱)
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-espresso-700">₱</span>
+                <input
+                  id="inputAmount"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="150"
+                  required
+                  class="w-full pl-8 pr-3.5 py-3 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 focus:ring-2 focus:ring-caramel-500/20 outline-none text-sm font-bold text-espresso-900"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Preview of Stars to be Earned -->
+          <div class="rounded-2xl bg-latte-100 border border-latte-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span class="text-espresso-800">
+              Preview (<span id="previewRateLabel">₱25</span> / ⭐):
+              <strong id="previewClientName" class="text-espresso-950">Select or scan ID</strong>
+            </span>
+            <span class="font-bold text-caramel-600 text-sm">
+              +<span id="previewStarsEarned">6</span> ⭐
+            </span>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-4 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:scale-[0.99] text-espresso-950 font-extrabold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>⚡</span>
+            <span>Record Purchase &amp; Send Star Update</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Messenger-Style Live Activity Feed -->
+      <div class="bg-white rounded-3xl border border-latte-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-espresso-900 text-latte-50 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div>
+              <h2 class="text-sm font-bold leading-tight">Live Scan Messenger Feed</h2>
+              <p class="text-[11px] text-latte-300">Instant points &amp; reward status per scan</p>
+            </div>
+          </div>
+          <span id="feedCountBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-espresso-800 text-latte-200">
+            0 updates
+          </span>
+        </div>
+
+        <div id="messengerFeed" class="p-4 space-y-3 max-h-[420px] overflow-y-auto bg-latte-50/50">
+          <!-- Messenger chat bubbles rendered here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: LIVE 'EXCEL SERVER' (CUSTOMERS & TRANSACTIONS)      -->
+    <!-- ========================================================= -->
+    <section id="view-excel" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-latte-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-latte-100 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-espresso-900">Live Excel Server &amp; Device Sync</h2>
+              <p class="text-xs text-espresso-700">
+                Auto-computed balances &amp; reward tiers (50⭐ Add-on/Pastry • 100⭐ Free Drink • 150⭐ Meal/Cake).
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="btnExportCustomersCsv"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                ⬇ Excel Customers (.CSV)
+              </button>
+              <button
+                id="btnExportTxCsv"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 active:scale-95 text-xs font-semibold text-latte-50 transition cursor-pointer"
+              >
+                ⬇ Excel Log (.CSV)
+              </button>
+            </div>
+          </div>
+
+          <!-- Cross-Device Sync Bar (Merge Phone Scans into Counter PC) -->
+          <div class="rounded-2xl bg-latte-100 border border-latte-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-xs text-espresso-800">
+              <strong class="text-espresso-950 block">🔄 Cross-Device Sync (Phone ↔ Counter PC)</strong>
+              <span>Export sync file from phone, then Import/Merge on PC without overwriting existing records.</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="btnExportSyncJson"
+                type="button"
+                class="px-3 py-2 rounded-xl bg-caramel-500 hover:bg-caramel-600 active:scale-95 text-xs font-bold text-espresso-950 transition cursor-pointer"
+              >
+                📤 Export Sync (.JSON)
+              </button>
+              <label
+                for="inputImportSyncJson"
+                class="px-3 py-2 rounded-xl bg-white hover:bg-latte-50 active:scale-95 border border-latte-300 text-xs font-bold text-espresso-900 transition cursor-pointer"
+              >
+                📥 Import / Merge
+              </label>
+              <input id="inputImportSyncJson" type="file" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-sheet Switcher -->
+        <div class="px-4 pt-3 flex gap-2 border-b border-latte-100 bg-latte-50/50">
+          <button
+            id="subtabCustomers"
+            type="button"
+            class="subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-bold bg-white text-espresso-900 border-t border-x border-latte-200 cursor-pointer"
+          >
+            Sheet 1: Customers
+          </button>
+          <button
+            id="subtabTransactions"
+            type="button"
+            class="subtab-btn px-3.5 py-2 rounded-t-xl text-xs font-semibold text-espresso-700 hover:text-espresso-950 cursor-pointer"
+          >
+            Sheet 2: Transactions Log
+          </button>
+        </div>
+
+        <!-- Customers Table -->
+        <div id="excelCustomersPanel" class="p-3 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-latte-100 text-espresso-800 border-b border-latte-200">
+                <th class="py-2.5 px-2.5 font-bold rounded-tl-lg">ID</th>
+                <th class="py-2.5 px-2.5 font-bold">Client Name</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Earned</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Redeemed</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Balance</th>
+                <th class="py-2.5 px-2.5 font-bold">Reward Tier</th>
+                <th class="py-2.5 px-2.5 font-bold text-center rounded-tr-lg">Action</th>
+              </tr>
+            </thead>
+            <tbody id="customersTableBody" class="divide-y divide-latte-100">
+              <!-- Rows injected dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Transactions Table -->
+        <div id="excelTransactionsPanel" class="hidden p-3 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-latte-100 text-espresso-800 border-b border-latte-200">
+                <th class="py-2.5 px-2.5 font-bold rounded-tl-lg">Time</th>
+                <th class="py-2.5 px-2.5 font-bold">ID</th>
+                <th class="py-2.5 px-2.5 font-bold">Client</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Amount</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Stars</th>
+                <th class="py-2.5 px-2.5 font-bold rounded-tr-lg">Type</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTableBody" class="divide-y divide-latte-100">
+              <!-- Rows injected dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: DIGITAL/PHYSICAL CARDS & ADD NEW SUKI             -->
+    <!-- ========================================================= -->
+    <section id="view-clients" class="hidden space-y-4">
+      <!-- Add New Client Form -->
+      <div class="bg-white rounded-3xl border border-latte-200 shadow-sm p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-espresso-900">Add New Suki &amp; Generate Scannable QR Card</h2>
+          <p class="text-xs text-espresso-700">Mag-register ng suki at i-download agad ang real scannable QR card para i-send sa Messenger o i-print.</p>
+        </div>
+
+        <form id="addClientForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="newClientId" class="block text-xs font-semibold text-espresso-800 mb-1">Card ID (Optional)</label>
+            <input
+              id="newClientId"
+              type="text"
+              placeholder="Auto (e.g. NC-004)"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 outline-none text-sm font-semibold uppercase"
+            />
+          </div>
+          <div>
+            <label for="newClientName" class="block text-xs font-semibold text-espresso-800 mb-1">Client Name *</label>
+            <input
+              id="newClientName"
+              type="text"
+              placeholder="e.g. Ate Mylene"
+              required
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 outline-none text-sm"
+            />
+          </div>
+          <div>
+            <label for="newClientContact" class="block text-xs font-semibold text-espresso-800 mb-1">Messenger / Mobile</label>
+            <input
+              id="newClientContact"
+              type="text"
+              placeholder="e.g. @mylene.co or 0917..."
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 outline-none text-sm"
+            />
+          </div>
+          <div>
+            <label for="newClientBirthday" class="block text-xs font-semibold text-espresso-800 mb-1">Birthday (MM/DD - Optional)</label>
+            <input
+              id="newClientBirthday"
+              type="text"
+              placeholder="e.g. 11/27"
+              maxlength="5"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 outline-none text-sm"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-[0.99] text-latte-50 font-bold text-sm transition cursor-pointer"
+            >
+              + Create Loyalty Card &amp; Scannable QR Code
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Digital/Physical loyalty cards rendered here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Star Earning Rate Modal -->
+  <div id="rateModal" class="hidden fixed inset-0 z-50 bg-espresso-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 border border-latte-200 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-espresso-900">Star Earning Rate</h3>
+        <button id="btnCloseRateModal" type="button" class="text-espresso-700 hover:text-espresso-950 font-bold px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-espresso-700">
+        Set how many pesos equal <strong>1 Star</strong> (default is ₱25 per Star, rounded down to whole stars).
+      </p>
+      <div>
+        <label for="inputPesosPerStar" class="block text-xs font-semibold text-espresso-800 mb-1">Pesos per 1 Star (₱)</label>
+        <input
+          id="inputPesosPerStar"
+          type="number"
+          min="1"
+          max="1000"
+          class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 font-bold text-sm"
+        />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelRate" type="button" class="px-4 py-2 rounded-xl bg-latte-100 text-xs font-semibold text-espresso-800 cursor-pointer">Cancel</button>
+        <button id="btnSaveRate" type="button" class="px-4 py-2 rounded-xl bg-caramel-500 text-xs font-bold text-espresso-950 cursor-pointer">Save Rate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-4 px-4 text-center text-[11px] text-espresso-700 border-t border-latte-200 bg-latte-50">
+    next.co coffee Loyalty Prototype • Data saved locally in browser (<code class="font-semibold">localStorage</code>) • Exportable to Excel/CSV
+  </footer>
+
+  <script>
+    /**
+     * next.co Coffee Loyalty Points Scanner Prototype
+     * Architectural Overview:
+     * - State is persisted in `localStorage` under `nextco_loyalty_v1` so offline use and refreshes keep all data.
+     * - Computes earned stars, redeemed stars, available star balance, and reward tiers dynamically.
+     * - Supports live camera QR scanning via `getUserMedia` + `jsQR`, plus instant 1-tap sample QR testing.
+     * - Displays a Messenger-style live activity stream after each scan or redemption.
+     * - Provides a live Excel-like view with one-click CSV export compatible with Excel and Google Sheets.
+     */
+
+    const STORAGE_KEY = 'nextco_loyalty_v1';
+
+    const DEFAULT_STATE = {
+      pesosPerStar: 25,
+      clients: [
+        { id: 'NC-001', name: 'Bianca Reyes', contact: '@bianca.r', birthday: '04/18', baseStars: 92 },
+        { id: 'NC-002', name: 'Marco Santos', contact: '0917-555-0142', birthday: '09/12', baseStars: 44 },
+        { id: 'NC-003', name: 'Kuya Renzo', contact: '@renzo.brew', birthday: '11/27', baseStars: 146 },
+      ],
+      transactions: [
+        {
+          id: 'TX-101',
+          timestamp: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+          clientId: 'NC-001',
+          clientName: 'Bianca Reyes',
+          amount: 200,
+          starsDelta: 8,
+          type: 'PURCHASE',
+          note: 'Spanish Latte + Croissant',
+        },
+        {
+          id: 'TX-102',
+          timestamp: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+          clientId: 'NC-002',
+          clientName: 'Marco Santos',
+          amount: 150,
+          starsDelta: 6,
+          type: 'PURCHASE',
+          note: 'Iced Americano',
+        },
+      ],
+      feed: [
+        {
+          id: 'MSG-1',
+          timestamp: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+          clientId: 'NC-002',
+          clientName: 'Marco Santos',
+          amount: 150,
+          starsEarned: 6,
+          totalStars: 50,
+          tierLabel: 'Eligible: 50 Stars (Add-on / Pastry)',
+          type: 'PURCHASE',
+        },
+      ],
+    };
+// ... existing code ... -->
+    // DOM Element References
+    const el = {
+      headerRateLabel: document.getElementById('headerRateLabel'),
+      previewRateLabel: document.getElementById('previewRateLabel'),
+      previewClientName: document.getElementById('previewClientName'),
+      previewStarsEarned: document.getElementById('previewStarsEarned'),
+      usbQuickScanInput: document.getElementById('usbQuickScanInput'),
+      btnUsbLookup: document.getElementById('btnUsbLookup'),
+      inputCustomerId: document.getElementById('inputCustomerId'),
+      inputAmount: document.getElementById('inputAmount'),
+      purchaseForm: document.getElementById('purchaseForm'),
+      quickTestChips: document.getElementById('quickTestChips'),
+      messengerFeed: document.getElementById('messengerFeed'),
+      feedCountBadge: document.getElementById('feedCountBadge'),
+      customersTableBody: document.getElementById('customersTableBody'),
+      transactionsTableBody: document.getElementById('transactionsTableBody'),
+      cardsGrid: document.getElementById('cardsGrid'),
+      addClientForm: document.getElementById('addClientForm'),
+      newClientId: document.getElementById('newClientId'),
+      newClientName: document.getElementById('newClientName'),
+      newClientContact: document.getElementById('newClientContact'),
+      newClientBirthday: document.getElementById('newClientBirthday'),
+      btnToggleCamera: document.getElementById('btnToggleCamera'),
+      qrVideo: document.getElementById('qrVideo'),
+      qrCanvas: document.getElementById('qrCanvas'),
+      cameraPlaceholder: document.getElementById('cameraPlaceholder'),
+      scanOverlay: document.getElementById('scanOverlay'),
+      cameraStatusText: document.getElementById('cameraStatusText'),
+      statusBanner: document.getElementById('statusBanner'),
+      statusBannerBox: document.getElementById('statusBannerBox'),
+      statusBannerText: document.getElementById('statusBannerText'),
+      btnCloseBanner: document.getElementById('btnCloseBanner'),
+      rateModal: document.getElementById('rateModal'),
+      inputPesosPerStar: document.getElementById('inputPesosPerStar'),
+    };
+// ... existing code ... -->
+      const starsEarned = computeStarsForAmount(cleanAmount);
+      const nowIso = new Date().toISOString();
+      const uniqueTxId = `TX-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+
+      appState.transactions.unshift({
+        id: uniqueTxId,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: cleanAmount,
+        starsDelta: starsEarned,
+        type: 'PURCHASE',
+        note: `Scan purchase ₱${cleanAmount}`,
+      });
+// ... existing code ... -->
+      const nowIso = new Date().toISOString();
+      const uniqueRedeemId = `RD-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+      appState.transactions.unshift({
+        id: uniqueRedeemId,
+        timestamp: nowIso,
+        clientId: client.id,
+        clientName: client.name,
+        amount: 0,
+        starsDelta: -Math.abs(cost),
+        type: 'REDEEM',
+        note: `Redeemed ${cost}⭐: ${rewardName}`,
+      });
+// ... existing code ... -->
+    /**
+     * Generate a REAL scannable QR code SVG using qrcode-generator.
+     */
+    function buildCardQrSvg(codeText) {
+      if (typeof qrcode === 'function') {
+        try {
+          const qr = qrcode(0, 'M');
+          qr.addData(String(codeText));
+          qr.make();
+          const svgTag = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+          return svgTag.replace(
+            '<svg ',
+            `<svg class="w-20 h-20 rounded-xl bg-white p-1.5 border border-latte-300 shrink-0 shadow-xs" aria-label="Scannable QR code for ${escapeHtml(codeText)}" `
+          );
+        } catch (err) {
+          console.error('QR generation fallback triggered:', err);
+        }
+      }
+      return `<div class="w-20 h-20 rounded-xl bg-white text-espresso-950 font-mono text-xs font-bold flex items-center justify-center border border-latte-300">${escapeHtml(codeText)}</div>`;
+    }
+
+    /**
+     * Download a printable/shareable PNG digital loyalty card with a real scannable QR code.
+     */
+    function downloadDigitalCardPng(client) {
+      const stats = getClientStarStats(client);
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 420;
+      const ctx = canvas.getContext('2d');
+
+      // Warm coffee card background
+      const grad = ctx.createLinearGradient(0, 0, 720, 420);
+      grad.addColorStop(0, '#140c08');
+      grad.addColorStop(0.55, '#24140c');
+      grad.addColorStop(1, '#52301e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 420);
+
+      // Subtle gold accent border
+      ctx.strokeStyle = '#c47d3b';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(16, 16, 688, 388);
+
+      // Header branding
+      ctx.fillStyle = '#c47d3b';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('NEXT.CO COFFEE • OFFICIAL SUKI CARD', 44, 66);
+
+      // Client Name
+      ctx.fillStyle = '#fbf8f4';
+      ctx.font = 'bold 40px Inter, sans-serif';
+      ctx.fillText(client.name, 44, 134);
+
+      // Customer ID pill text
+      ctx.fillStyle = '#eadcc8';
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText(`ID: ${client.id}`, 44, 184);
+
+      // Contact & Birthday
+      ctx.fillStyle = '#dcc5a6';
+      ctx.font = '18px Inter, sans-serif';
+      const subDetails = [client.contact, client.birthday ? `Bday: ${client.birthday}` : '']
+        .filter(Boolean)
+        .join('  •  ');
+      ctx.fillText(subDetails || 'Loyalty Rewards Member', 44, 224);
+
+      // Current Stars & Tiers
+      ctx.fillStyle = '#c47d3b';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.fillText(`Current Balance: ${stats.balance} Stars`, 44, 292);
+
+      ctx.fillStyle = '#f5efe6';
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('50⭐ Add-on/Pastry  •  100⭐ Free Drink  •  150⭐ Meal/Cake', 44, 344);
+      ctx.fillText('Present this QR code at the counter on every purchase.', 44, 372);
+
+      // Draw real scannable QR code on right side
+      const qrBoxX = 468;
+      const qrBoxY = 92;
+      const qrBoxSize = 212;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'M');
+        qr.addData(String(client.id));
+        qr.make();
+        const count = qr.getModuleCount();
+        const padding = 14;
+        const cell = (qrBoxSize - padding * 2) / count;
+        ctx.fillStyle = '#140c08';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(
+                qrBoxX + padding + c * cell,
+                qrBoxY + padding + r * cell,
+                Math.ceil(cell),
+                Math.ceil(cell)
+              );
+            }
+          }
+        }
+      }
+
+      ctx.fillStyle = '#eadcc8';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(client.id, qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 28);
+      ctx.textAlign = 'left';
+
+      const link = document.createElement('a');
+      link.download = `nextco-card-${client.id}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showBanner(`Downloaded scannable card for ${client.name} (${client.id}) — ready to send on Messenger!`, 'success');
+    }
+
+    /**
+     * Render Loyalty Cards & Suki list.
+     */
+    function renderCardsGrid() {
+      el.cardsGrid.innerHTML = appState.clients
+        .map((client) => {
+          const stats = getClientStarStats(client);
+          const tier = getRewardTierInfo(stats.balance);
+          const bdayTag = client.birthday ? ` • 🎂 ${escapeHtml(client.birthday)}` : '';
+
+          return `
+            <div class="rounded-2xl bg-gradient-to-br from-espresso-900 via-espresso-800 to-espresso-700 text-latte-50 p-4 shadow-sm border border-espresso-800 flex items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-caramel-500">next.co Suki Card</span>
+                  <span class="px-2 py-0.5 rounded-full bg-espresso-950/70 text-latte-200 font-mono text-[11px] font-bold">
+                    ${escapeHtml(client.id)}
+                  </span>
+                </div>
+                <h3 class="text-base font-bold truncate">${escapeHtml(client.name)}</h3>
+                <p class="text-[11px] text-latte-300 truncate">${escapeHtml(client.contact || 'Loyalty Member')}${bdayTag}</p>
+                <div class="pt-1 flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-caramel-500">${stats.balance} ⭐</span>
+                  <span class="text-[11px] text-latte-200 truncate">• ${escapeHtml(tier.shortLabel)}</span>
+                </div>
+                <div class="pt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    data-use-card="${escapeHtml(client.id)}"
+                    class="px-2.5 py-1.5 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-[11px] cursor-pointer"
+                  >
+                    Scan Now
+                  </button>
+                  <button
+                    type="button"
+                    data-download-card="${escapeHtml(client.id)}"
+                    class="px-2.5 py-1.5 rounded-lg bg-espresso-950/80 hover:bg-espresso-950 text-latte-100 border border-espresso-600 font-semibold text-[11px] cursor-pointer"
+                  >
+                    ⬇ Save QR Card
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center gap-1 shrink-0">
+                ${buildCardQrSvg(client.id)}
+                <span class="text-[10px] font-mono text-latte-300">${escapeHtml(client.id)}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      el.cardsGrid.querySelectorAll('[data-use-card]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTab('scanner');
+          el.inputCustomerId.value = btn.getAttribute('data-use-card');
+          updatePurchasePreview();
+          el.inputAmount.focus();
+        });
+      });
+
+      el.cardsGrid.querySelectorAll('[data-download-card]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-download-card');
+          const client = appState.clients.find((c) => c.id === targetId);
+          if (client) downloadDigitalCardPng(client);
+        });
+      });
+    }
+// ... existing code ... -->
+    el.btnToggleCamera.addEventListener('click', toggleCamera);
+
+    // Handle USB Barcode Scanner or Enter-key Quick ID Lookup
+    function handleUsbQuickLookup() {
+      const code = el.usbQuickScanInput.value.trim().toUpperCase();
+      if (!code) return;
+      el.inputCustomerId.value = code;
+      el.usbQuickScanInput.value = '';
+      updatePurchasePreview();
+      el.inputAmount.focus();
+      el.inputAmount.select();
+      showBanner(`Loaded ID ${code} — enter purchase amount and tap Record Purchase.`, 'info');
+    }
+
+    el.usbQuickScanInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleUsbQuickLookup();
+      }
+    });
+
+    el.btnUsbLookup.addEventListener('click', handleUsbQuickLookup);
+
+    el.inputCustomerId.addEventListener('input', updatePurchasePreview);
+    el.inputAmount.addEventListener('input', updatePurchasePreview);
+// ... existing code ... -->
+    // Export CSV Buttons
+    document.getElementById('btnExportCustomersCsv').addEventListener('click', () => {
+      const rows = appState.clients.map((c) => {
+        const stats = getClientStarStats(c);
+        const tier = getRewardTierInfo(stats.balance);
+        return {
+          Customer_ID: c.id,
+          Client_Name: c.name,
+          Contact: c.contact,
+          Birthday: c.birthday || '',
+          Total_Earned_Stars: stats.totalEarned,
+          Redeemed_Stars: stats.redeemedStars,
+          Available_Balance: stats.balance,
+          Reward_Status: tier.label,
+        };
+      });
+      exportToCsv('nextco-customers-loyalty.csv', rows);
+    });
+
+    document.getElementById('btnExportTxCsv').addEventListener('click', () => {
+      const rows = appState.transactions.map((tx) => ({
+        Transaction_ID: tx.id,
+        Timestamp: tx.timestamp,
+        Customer_ID: tx.clientId,
+        Client_Name: tx.clientName,
+        Purchase_Amount_PHP: tx.amount,
+        Stars_Delta: tx.starsDelta,
+        Type: tx.type,
+        Notes: tx.note,
+      }));
+      exportToCsv('nextco-transactions-log.csv', rows);
+    });
+
+    // Cross-Device JSON Sync Export
+    document.getElementById('btnExportSyncJson').addEventListener('click', () => {
+      const syncPayload = {
+        app: 'next.co-coffee-loyalty',
+        exportedAt: new Date().toISOString(),
+        pesosPerStar: appState.pesosPerStar,
+        clients: appState.clients,
+        transactions: appState.transactions,
+        feed: appState.feed,
+      };
+      const blob = new Blob([JSON.stringify(syncPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateTag = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.setAttribute('download', `nextco-sync-${dateTag}.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showBanner(`Exported nextco-sync-${dateTag}.json — send this file to your counter PC to merge!`, 'success');
+    });
+
+    // Cross-Device JSON Sync Import & Merge (Deduplicated)
+    document.getElementById('inputImportSyncJson').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const incoming = JSON.parse(String(event.target.result || '{}'));
+          if (!Array.isArray(incoming.clients) || !Array.isArray(incoming.transactions)) {
+            showBanner('Invalid sync file format. Please select a nextco-sync .json file.', 'warn');
+            return;
+          }
+
+          let addedClients = 0;
+          let addedTx = 0;
+
+          // Merge clients without overwriting existing records
+          const existingClientMap = new Map(appState.clients.map((c) => [c.id.toUpperCase(), c]));
+          for (const incClient of incoming.clients) {
+            if (!incClient || !incClient.id) continue;
+            const key = String(incClient.id).trim().toUpperCase();
+            if (!existingClientMap.has(key)) {
+              appState.clients.push({
+                id: key,
+                name: incClient.name || `Suki ${key}`,
+                contact: incClient.contact || 'Synced Member',
+                birthday: incClient.birthday || '',
+                baseStars: Number(incClient.baseStars) || 0,
+              });
+              existingClientMap.set(key, true);
+              addedClients++;
+            }
+          }
+
+          // Merge transactions deduplicated by transaction ID
+          const existingTxIds = new Set(appState.transactions.map((t) => t.id));
+          for (const incTx of incoming.transactions) {
+            if (!incTx || !incTx.id || existingTxIds.has(incTx.id)) continue;
+            appState.transactions.push(incTx);
+            existingTxIds.add(incTx.id);
+            addedTx++;
+          }
+
+          // Sort transactions newest first
+          appState.transactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+          // Merge Messenger feed deduplicated by message ID
+          if (Array.isArray(incoming.feed)) {
+            const existingMsgIds = new Set(appState.feed.map((m) => m.id));
+            for (const incMsg of incoming.feed) {
+              if (!incMsg || !incMsg.id || existingMsgIds.has(incMsg.id)) continue;
+              appState.feed.push(incMsg);
+              existingMsgIds.add(incMsg.id);
+            }
+            appState.feed.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+          }
+
+          saveState();
+          renderAll();
+          showBanner(
+            `Sync complete! Merged ${addedClients} new suki and ${addedTx} new transaction(s) cleanly.`,
+            'success'
+          );
+        } catch (err) {
+          console.error('Sync import error:', err);
+          showBanner('Could not read sync file. Make sure it is a valid .json export.', 'warn');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Add New Client Form
+    el.addClientForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = el.newClientName.value.trim();
+      if (!name) return;
+
+      let customId = el.newClientId.value.trim().toUpperCase();
+      if (!customId) {
+        const nextNum = appState.clients.length + 1;
+        customId = `NC-${String(nextNum).padStart(3, '0')}`;
+        while (appState.clients.some((c) => c.id === customId)) {
+          customId = `NC-${Math.floor(100 + Math.random() * 899)}`;
+        }
+      }
+
+      if (appState.clients.some((c) => c.id.toUpperCase() === customId)) {
+        showBanner(`ID ${customId} already exists. Use another ID or leave blank for auto-ID.`, 'warn');
+        return;
+      }
+
+      appState.clients.push({
+        id: customId,
+        name,
+        contact: el.newClientContact.value.trim() || 'Loyalty Member',
+        birthday: el.newClientBirthday.value.trim(),
+        baseStars: 0,
+      });
+
+      saveState();
+      renderAll();
+      el.addClientForm.reset();
+      showBanner(`Created loyalty card ${customId} for ${name}! Tap "Save QR Card" to download.`, 'success');
+    });
+// ... existing code ... -->
