@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>next.co Coffee — Loyalty Points &amp; QR Scanner</title>
+  <title>next.co Coffee — Reward Points &amp; QR Scanner</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -102,7 +102,7 @@
               Live Ready
             </span>
           </div>
-          <p class="text-[11px] text-latte-300 truncate">Loyalty Scanner, Per-Drink Stars &amp; Live Excel Sheet</p>
+          <p class="text-[11px] text-latte-300 truncate">Small Iced Coffee Rewards • Auto Billing &amp; Live Excel</p>
         </div>
       </div>
 
@@ -111,7 +111,7 @@
           id="btnOpenRateModal"
           type="button"
           class="px-2.5 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-700 active:scale-95 text-xs font-medium text-latte-100 border border-espresso-700 transition cursor-pointer"
-          title="Adjust Star Earning Rate"
+          title="Adjust Extra Peso Star Rate"
         >
           ₱<span id="headerRateLabel">25</span> = ⭐1
         </button>
@@ -272,7 +272,7 @@
                   id="inputAmount"
                   type="number"
                   min="0"
-                  step="1"
+                  step="0.01"
                   value="0"
                   class="w-full pl-8 pr-3.5 py-3 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 focus:ring-2 focus:ring-caramel-500/20 outline-none text-sm font-bold text-espresso-900"
                 />
@@ -280,19 +280,19 @@
             </div>
           </div>
 
-          <!-- Per-Beverage Star Points Selector (For Multi-Drink Orders) -->
+          <!-- Per-Beverage Price & Star Points Selector (Small Iced Coffee Only) -->
           <div class="rounded-2xl bg-latte-50 border border-latte-200 p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-bold text-espresso-900">🥤 Per-Beverage Star Points (Multi-Order)</p>
-                <p class="text-[11px] text-espresso-700">Mag-add ng magkakaibang beverage at dami; bawat drink may sariling star points.</p>
+                <p class="text-xs font-bold text-espresso-900">🧊 Small Iced Coffee Order (Auto Total ₱ &amp; Stars)</p>
+                <p class="text-[11px] text-espresso-700">Small size iced coffee only. Bawat drink may sariling presyo at stars; puwedeng i-edit anumang oras.</p>
               </div>
               <button
                 id="btnOpenBeverageMenuModal"
                 type="button"
                 class="px-2.5 py-1.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-[11px] font-semibold text-latte-50 transition cursor-pointer shrink-0"
               >
-                ⚙ Edit Drink Stars
+                ⚙ Edit Drink Prices &amp; Stars
               </button>
             </div>
 
@@ -322,14 +322,19 @@
             <div id="selectedOrderItemsList" class="space-y-1.5"></div>
           </div>
 
-          <div class="rounded-2xl bg-latte-100 border border-latte-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+          <div class="rounded-2xl bg-latte-100 border border-latte-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="text-espresso-800">
               Preview:
               <strong id="previewClientName" class="text-espresso-950">Select or scan ID</strong>
             </span>
-            <span class="font-bold text-caramel-600 text-sm">
-              +<span id="previewStarsEarned">0</span> ⭐
-            </span>
+            <div class="flex items-center gap-3">
+              <span class="font-extrabold text-espresso-950 text-sm">
+                Total: ₱<span id="previewTotalAmount">0.00</span>
+              </span>
+              <span class="font-bold text-caramel-600 text-sm">
+                +<span id="previewStarsEarned">0</span> ⭐
+              </span>
+            </div>
           </div>
 
           <button
@@ -337,7 +342,7 @@
             class="w-full py-3.5 px-4 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:scale-[0.99] text-espresso-950 font-extrabold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
           >
             <span>⚡</span>
-            <span>Record Order &amp; Send Star Update</span>
+            <span>Auto-Transact Order &amp; Send Star Update</span>
           </button>
         </form>
       </div>
@@ -349,7 +354,7 @@
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <div>
               <h2 class="text-sm font-bold leading-tight">Live Scan Messenger Feed</h2>
-              <p class="text-[11px] text-latte-300">Instant points &amp; reward status per scan</p>
+              <p class="text-[11px] text-latte-300">Instant points, total payment &amp; reward status per scan</p>
             </div>
           </div>
           <span id="feedCountBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-espresso-800 text-latte-200">
@@ -437,6 +442,7 @@
               <tr class="bg-latte-100 text-espresso-800 border-b border-latte-200">
                 <th class="py-2.5 px-2.5 font-bold rounded-tl-lg">ID</th>
                 <th class="py-2.5 px-2.5 font-bold">Client Name</th>
+                <th class="py-2.5 px-2.5 font-bold">Birthday</th>
                 <th class="py-2.5 px-2.5 font-bold text-right">Earned</th>
                 <th class="py-2.5 px-2.5 font-bold text-right">Redeemed</th>
                 <th class="py-2.5 px-2.5 font-bold text-right">Balance</th>
@@ -455,7 +461,7 @@
                 <th class="py-2.5 px-2.5 font-bold rounded-tl-lg">Time</th>
                 <th class="py-2.5 px-2.5 font-bold">ID</th>
                 <th class="py-2.5 px-2.5 font-bold">Client</th>
-                <th class="py-2.5 px-2.5 font-bold text-right">Amount</th>
+                <th class="py-2.5 px-2.5 font-bold text-right">Total ₱</th>
                 <th class="py-2.5 px-2.5 font-bold text-right">Stars</th>
                 <th class="py-2.5 px-2.5 font-bold rounded-tr-lg">Details</th>
               </tr>
@@ -466,12 +472,12 @@
       </div>
     </section>
 
-    <!-- VIEW 3: DIGITAL/PHYSICAL CARDS & ADD NEW SUKI -->
+    <!-- VIEW 3: REWARD CARDS & ADD NEW SUKI -->
     <section id="view-clients" class="hidden space-y-4">
       <div class="bg-white rounded-3xl border border-latte-200 shadow-sm p-4 space-y-3">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-espresso-900">Add New Suki &amp; Generate Scannable QR Card</h2>
-          <p class="text-xs text-espresso-700">Mag-register ng suki at i-download agad ang real scannable QR card para i-send sa Messenger o i-print.</p>
+          <h2 class="text-base sm:text-lg font-bold text-espresso-900">Add New Suki &amp; Generate Reward QR Card</h2>
+          <p class="text-xs text-espresso-700">Mag-register ng suki (may full birthday MM/DD/YYYY para sa auto birthday treat pop-up) at i-download ang Reward Card.</p>
         </div>
 
         <form id="addClientForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -504,12 +510,12 @@
             />
           </div>
           <div>
-            <label for="newClientBirthday" class="block text-xs font-semibold text-espresso-800 mb-1">Birthday (MM/DD - Optional)</label>
+            <label for="newClientBirthday" class="block text-xs font-semibold text-espresso-800 mb-1">Birthday (MM/DD/YYYY)</label>
             <input
               id="newClientBirthday"
               type="text"
-              placeholder="e.g. 11/27"
-              maxlength="5"
+              placeholder="e.g. 11/27/1995"
+              maxlength="10"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 focus:border-caramel-500 outline-none text-sm"
             />
           </div>
@@ -518,16 +524,41 @@
               type="submit"
               class="w-full py-3 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 active:scale-[0.99] text-latte-50 font-bold text-sm transition cursor-pointer"
             >
-              + Create Loyalty Card &amp; Scannable QR Code
+              + Create Reward Card &amp; Scannable QR Code
             </button>
           </div>
         </form>
       </div>
 
-      <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      <div id="cardsGrid" class="grid grid-cols-1 gap-4"></div>
     </section>
 
   </main>
+
+  <!-- Birthday Treat Auto Pop-Up Modal -->
+  <div id="birthdayModal" class="hidden fixed inset-0 z-50 bg-espresso-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 border-2 border-caramel-500 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-caramel-500/20 text-caramel-600 flex items-center justify-center text-2xl">
+        🎂
+      </div>
+      <div class="space-y-1">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-caramel-600">Happy Birthday Suki!</p>
+        <h3 id="birthdayClientHeading" class="text-lg font-extrabold text-espresso-950">Suki Name</h3>
+        <p id="birthdayDateSubtext" class="text-xs font-medium text-espresso-700">Birthday: MM/DD/YYYY</p>
+      </div>
+      <div class="rounded-2xl bg-latte-100 border border-latte-200 p-3 text-xs text-espresso-900 space-y-1">
+        <p class="font-bold">🎁 Birthday Treat Alert</p>
+        <p>Eligible ang suki para sa <strong>FREE Small Iced Coffee</strong> o <strong>FREE Pastry</strong> ngayong kaarawan niya!</p>
+      </div>
+      <button
+        id="btnCloseBirthdayModal"
+        type="button"
+        class="w-full py-3 px-4 rounded-2xl bg-espresso-900 hover:bg-espresso-800 text-latte-50 font-bold text-xs transition cursor-pointer"
+      >
+        Got It — Proceed with Order
+      </button>
+    </div>
+  </div>
 
   <!-- Star Earning Rate Modal -->
   <div id="rateModal" class="hidden fixed inset-0 z-50 bg-espresso-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -537,7 +568,7 @@
         <button id="btnCloseRateModal" type="button" class="text-espresso-700 hover:text-espresso-950 font-bold px-2 py-1 cursor-pointer">✕</button>
       </div>
       <p class="text-xs text-espresso-700">
-        Set how many pesos equal <strong>1 Star</strong> when using the Extra Peso Amount field (default is ₱25 per Star).
+        Set how many pesos equal <strong>1 Star</strong> when using the Extra / Manual Peso Amount field (default is ₱25 per Star).
       </p>
       <div>
         <label for="inputPesosPerStar" class="block text-xs font-semibold text-espresso-800 mb-1">Pesos per 1 Star (₱)</label>
@@ -556,67 +587,87 @@
     </div>
   </div>
 
-  <!-- Per-Beverage Star Points Manager Modal -->
+  <!-- Per-Beverage Price & Star Points Manager Modal -->
   <div id="beverageMenuModal" class="hidden fixed inset-0 z-50 bg-espresso-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 border border-latte-200 shadow-xl space-y-4 max-h-[88vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 border border-latte-200 shadow-xl space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-espresso-900">Manage Beverage Star Points</h3>
+        <h3 class="text-base font-bold text-espresso-900">Edit Small Iced Coffee Prices &amp; Stars</h3>
         <button id="btnCloseBeverageModal" type="button" class="text-espresso-700 hover:text-espresso-950 font-bold px-2 py-1 cursor-pointer">✕</button>
       </div>
       <p class="text-xs text-espresso-700">
-        Baguhin ang star points ng bawat beverage o magdagdag ng bagong item para sa maramihang order.
+        Puwede mong i-edit anumang oras ang <strong>Name</strong>, <strong>Price (₱)</strong>, at <strong>Stars</strong> ng bawat small iced drink.
       </p>
+
+      <div class="grid grid-cols-12 gap-2 px-2 text-[11px] font-bold text-espresso-700">
+        <span class="col-span-6">Drink Name (Small Iced)</span>
+        <span class="col-span-3 text-center">Price (₱)</span>
+        <span class="col-span-2 text-center">Stars</span>
+        <span class="col-span-1"></span>
+      </div>
 
       <div id="beverageMenuEditorList" class="space-y-2"></div>
 
       <div class="pt-2 border-t border-latte-200 space-y-2">
-        <p class="text-xs font-bold text-espresso-900">Add New Beverage Item</p>
+        <p class="text-xs font-bold text-espresso-900">Add New Small Iced Beverage</p>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input
             id="newBevName"
             type="text"
-            placeholder="e.g. Ube Martini / Mocktail"
-            class="sm:col-span-7 px-3 py-2 rounded-xl bg-latte-50 border border-latte-300 text-xs"
+            placeholder="e.g. Small Iced Sea Salt Latte"
+            class="sm:col-span-6 px-3 py-2 rounded-xl bg-latte-50 border border-latte-300 text-xs"
+          />
+          <input
+            id="newBevPrice"
+            type="number"
+            min="0"
+            max="10000"
+            step="0.5"
+            value="95"
+            placeholder="₱ Price"
+            aria-label="New Beverage Price"
+            class="sm:col-span-3 px-2 py-2 rounded-xl bg-latte-50 border border-latte-300 text-xs font-bold text-center"
           />
           <input
             id="newBevStars"
             type="number"
             min="0"
             max="500"
-            value="5"
+            value="4"
             placeholder="Stars"
+            aria-label="New Beverage Stars"
             class="sm:col-span-2 px-2 py-2 rounded-xl bg-latte-50 border border-latte-300 text-xs font-bold text-center"
           />
           <button
             id="btnAddNewBeverageMenu"
             type="button"
-            class="sm:col-span-3 py-2 px-2.5 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-xs font-bold text-espresso-950 cursor-pointer"
+            class="sm:col-span-1 py-2 px-2 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-xs font-bold text-espresso-950 cursor-pointer"
+            title="Add Beverage"
           >
-            + Add
+            +
           </button>
         </div>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
-        <button id="btnSaveBeverageMenu" type="button" class="px-4 py-2 rounded-xl bg-espresso-900 text-xs font-bold text-latte-50 cursor-pointer">Save Beverage Stars</button>
+        <button id="btnSaveBeverageMenu" type="button" class="px-4 py-2 rounded-xl bg-espresso-900 text-xs font-bold text-latte-50 cursor-pointer">Save Prices &amp; Stars</button>
       </div>
     </div>
   </div>
 
   <!-- Footer -->
   <footer class="mt-auto py-4 px-4 text-center text-[11px] text-espresso-700 border-t border-latte-200 bg-latte-50">
-    next.co coffee Loyalty App • Data saved locally in browser (<code class="font-semibold">localStorage</code>) • Exportable to Excel/CSV
+    next.co coffee Reward System • #Nextexperience • Data saved locally in browser (<code class="font-semibold">localStorage</code>) • Exportable to Excel/CSV
   </footer>
 
   <script>
-    const STORAGE_KEY = 'nextco_loyalty_v2';
+    const STORAGE_KEY = 'nextco_loyalty_v4';
 
     const DEFAULT_BEVERAGE_MENU = [
-      { id: 'BEV-1', name: 'Spanish Latte', stars: 4 },
-      { id: 'BEV-2', name: 'Dirty Horchata', stars: 5 },
-      { id: 'BEV-3', name: 'Kabuki Matcha', stars: 5 },
-      { id: 'BEV-4', name: 'Dark Mocha', stars: 4 },
-      { id: 'BEV-5', name: 'Cold Brew Concentrate', stars: 6 },
+      { id: 'BEV-1', name: 'Small Iced Spanish Latte', price: 95, stars: 4 },
+      { id: 'BEV-2', name: 'Small Iced Dirty Horchata', price: 110, stars: 5 },
+      { id: 'BEV-3', name: 'Small Iced Kabuki Matcha', price: 115, stars: 5 },
+      { id: 'BEV-4', name: 'Small Iced Dark Mocha', price: 95, stars: 4 },
+      { id: 'BEV-5', name: 'Small Iced Cold Brew', price: 100, stars: 4 },
     ];
 
     const DEFAULT_STATE = {
@@ -636,11 +687,19 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return cloneDefaultState();
         const parsed = JSON.parse(raw);
+        const menuSource = Array.isArray(parsed.beverageMenu) && parsed.beverageMenu.length
+          ? parsed.beverageMenu
+          : JSON.parse(JSON.stringify(DEFAULT_BEVERAGE_MENU));
+        const normalizedMenu = menuSource.map((item, idx) => ({
+          id: item.id || `BEV-${idx + 1}`,
+          name: String(item.name || `Small Iced Drink ${idx + 1}`),
+          price: Math.max(0, Number(item.price) || 0),
+          stars: Math.max(0, Number(item.stars) || 0),
+        }));
+
         return {
           pesosPerStar: Number(parsed.pesosPerStar) > 0 ? Number(parsed.pesosPerStar) : 25,
-          beverageMenu: Array.isArray(parsed.beverageMenu) && parsed.beverageMenu.length
-            ? parsed.beverageMenu
-            : JSON.parse(JSON.stringify(DEFAULT_BEVERAGE_MENU)),
+          beverageMenu: normalizedMenu,
           clients: Array.isArray(parsed.clients) ? parsed.clients : [],
           transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
           feed: Array.isArray(parsed.feed) ? parsed.feed : [],
@@ -653,6 +712,7 @@
 
     let appState = loadState();
     let draftOrderItems = [];
+    let lastBirthdayAlertKey = '';
 
     function saveState() {
       try {
@@ -666,6 +726,7 @@
     const el = {
       headerRateLabel: document.getElementById('headerRateLabel'),
       previewClientName: document.getElementById('previewClientName'),
+      previewTotalAmount: document.getElementById('previewTotalAmount'),
       previewStarsEarned: document.getElementById('previewStarsEarned'),
       usbQuickScanInput: document.getElementById('usbQuickScanInput'),
       btnUsbLookup: document.getElementById('btnUsbLookup'),
@@ -697,11 +758,16 @@
       statusBannerBox: document.getElementById('statusBannerBox'),
       statusBannerText: document.getElementById('statusBannerText'),
       btnCloseBanner: document.getElementById('btnCloseBanner'),
+      birthdayModal: document.getElementById('birthdayModal'),
+      birthdayClientHeading: document.getElementById('birthdayClientHeading'),
+      birthdayDateSubtext: document.getElementById('birthdayDateSubtext'),
+      btnCloseBirthdayModal: document.getElementById('btnCloseBirthdayModal'),
       rateModal: document.getElementById('rateModal'),
       inputPesosPerStar: document.getElementById('inputPesosPerStar'),
       beverageMenuModal: document.getElementById('beverageMenuModal'),
       beverageMenuEditorList: document.getElementById('beverageMenuEditorList'),
       newBevName: document.getElementById('newBevName'),
+      newBevPrice: document.getElementById('newBevPrice'),
       newBevStars: document.getElementById('newBevStars'),
       excelCustomersPanel: document.getElementById('excelCustomersPanel'),
       excelTransactionsPanel: document.getElementById('excelTransactionsPanel'),
@@ -718,6 +784,10 @@
         .replace(/'/g, '&#39;');
     }
 
+    function formatPeso(val) {
+      return (Math.max(0, Number(val) || 0)).toFixed(2);
+    }
+
     function showBanner(type, message) {
       if (!el.statusBanner || !el.statusBannerBox || !el.statusBannerText) return;
       const styles = {
@@ -729,6 +799,33 @@
       el.statusBannerBox.className = `rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border shadow-sm ${styles[type] || styles.info}`;
       el.statusBannerText.textContent = message;
       el.statusBanner.classList.remove('hidden');
+    }
+
+    function isBirthdayToday(birthdayStr) {
+      const clean = String(birthdayStr || '').trim();
+      const match = clean.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+      if (!match) return false;
+      const bMonth = Number(match[1]);
+      const bDay = Number(match[2]);
+      const now = new Date();
+      return bMonth === (now.getMonth() + 1) && bDay === now.getDate();
+    }
+
+    function triggerBirthdayPopUpIfMatch(client, force = false) {
+      if (!client || !isBirthdayToday(client.birthday)) return;
+      const todayKey = `${new Date().toISOString().slice(0, 10)}_${client.id}`;
+      if (!force && lastBirthdayAlertKey === todayKey) return;
+      lastBirthdayAlertKey = todayKey;
+
+      if (el.birthdayClientHeading) {
+        el.birthdayClientHeading.textContent = `${client.name} (${client.id})`;
+      }
+      if (el.birthdayDateSubtext) {
+        el.birthdayDateSubtext.textContent = `Birthday: ${client.birthday}`;
+      }
+      if (el.birthdayModal) {
+        el.birthdayModal.classList.remove('hidden');
+      }
     }
 
     function computeExtraPesoStars(amount) {
@@ -745,8 +842,20 @@
       }, 0);
     }
 
-    function computeTotalOrderStars(amount, items) {
-      return computeExtraPesoStars(amount) + computeBeverageOrderStars(items);
+    function computeBeverageOrderAmount(items) {
+      return (Array.isArray(items) ? items : []).reduce((sum, item) => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const pricePerUnit = Math.max(0, Number(item.pricePerUnit) || 0);
+        return sum + qty * pricePerUnit;
+      }, 0);
+    }
+
+    function computeTotalPaymentAmount(extraAmount, items) {
+      return Math.max(0, Number(extraAmount) || 0) + computeBeverageOrderAmount(items);
+    }
+
+    function computeTotalOrderStars(extraAmount, items) {
+      return computeExtraPesoStars(extraAmount) + computeBeverageOrderStars(items);
     }
 
     function getClientStarStats(client) {
@@ -838,23 +947,26 @@
     function renderBeverageSelect() {
       if (!el.selectBeverageItem) return;
       el.selectBeverageItem.innerHTML = appState.beverageMenu.map(bev => `
-        <option value="${escapeHtml(bev.id)}">${escapeHtml(bev.name)} (${Number(bev.stars) || 0}⭐ each)</option>
+        <option value="${escapeHtml(bev.id)}">${escapeHtml(bev.name)} • ₱${formatPeso(bev.price)} (${Number(bev.stars) || 0}⭐)</option>
       `).join('');
     }
 
     function renderSelectedOrderItems() {
       if (!el.selectedOrderItemsList) return;
       if (!draftOrderItems.length) {
-        el.selectedOrderItemsList.innerHTML = `<p class="text-[11px] text-espresso-600">Walang napiling beverage item pa (optional kung extra peso lang).</p>`;
+        el.selectedOrderItemsList.innerHTML = `<p class="text-[11px] text-espresso-600">Walang napiling drink pa. Pumili sa itaas at i-tap ang <strong>+ Add Drink</strong> (o maglagay ng Extra ₱).</p>`;
         return;
       }
 
       el.selectedOrderItemsList.innerHTML = draftOrderItems.map((item, idx) => {
-        const lineStars = (Number(item.qty) || 1) * (Number(item.starsPerUnit) || 0);
+        const qty = Number(item.qty) || 1;
+        const lineAmount = qty * (Number(item.pricePerUnit) || 0);
+        const lineStars = qty * (Number(item.starsPerUnit) || 0);
         return `
           <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-latte-200 text-xs">
             <span class="font-semibold text-espresso-950">
-              ${escapeHtml(item.name)} <span class="text-espresso-600">x${Number(item.qty)}</span>
+              ${escapeHtml(item.name)} <span class="text-espresso-600">x${qty}</span>
+              <span class="text-espresso-800 font-bold ml-1">₱${formatPeso(lineAmount)}</span>
               <span class="text-caramel-600 font-bold ml-1">(+${lineStars} ⭐)</span>
             </span>
             <button
@@ -880,18 +992,21 @@
 
     function updatePreview() {
       const code = (el.inputCustomerId.value || '').trim().toUpperCase();
-      const amount = Number(el.inputAmount.value || 0);
+      const extraAmount = Number(el.inputAmount.value || 0);
       const client = findClientById(code);
-      const stars = computeTotalOrderStars(amount, draftOrderItems);
+      const totalAmount = computeTotalPaymentAmount(extraAmount, draftOrderItems);
+      const stars = computeTotalOrderStars(extraAmount, draftOrderItems);
 
       el.headerRateLabel.textContent = appState.pesosPerStar;
+      if (el.previewTotalAmount) el.previewTotalAmount.textContent = formatPeso(totalAmount);
       el.previewStarsEarned.textContent = stars;
 
       if (!code) {
         el.previewClientName.textContent = 'Select or scan ID';
       } else if (client) {
         const stats = getClientStarStats(client);
-        el.previewClientName.textContent = `${client.name} (${stats.balance}⭐ bal)`;
+        const bdayTag = isBirthdayToday(client.birthday) ? ' 🎂 BDAY TODAY!' : '';
+        el.previewClientName.textContent = `${client.name} (${stats.balance}⭐ bal)${bdayTag}`;
       } else {
         el.previewClientName.textContent = `${code} (New Suki on save)`;
       }
@@ -905,7 +1020,9 @@
       updatePreview();
       const matched = findClientById(clean);
       if (matched) {
-        showBanner('info', `Loaded ${matched.name} (${matched.id}) — Current balance: ${getClientStarStats(matched).balance} ⭐.`);
+        const bdayNotice = isBirthdayToday(matched.birthday) ? ' • 🎂 BIRTHDAY TODAY!' : '';
+        showBanner('info', `Loaded ${matched.name} (${matched.id}) — Balance: ${getClientStarStats(matched).balance} ⭐${bdayNotice}.`);
+        triggerBirthdayPopUpIfMatch(matched, false);
       } else {
         showBanner('warning', `ID "${clean}" not yet in list. Magre-register ito kapag nag-record ng order.`);
       }
@@ -930,34 +1047,37 @@
       return client;
     }
 
-    function recordPurchase(rawId, rawAmount) {
+    function recordPurchase(rawId, rawExtraAmount) {
       const cleanId = String(rawId || '').trim().toUpperCase();
-      const cleanAmount = Math.max(0, Number(rawAmount) || 0);
+      const cleanExtraAmount = Math.max(0, Number(rawExtraAmount) || 0);
       if (!cleanId) {
         showBanner('error', 'Maglagay muna ng Customer ID o mag-scan ng QR code.');
         return;
       }
 
-      const starsEarned = computeTotalOrderStars(cleanAmount, draftOrderItems);
       const client = ensureClientExists(cleanId);
+      const totalPayment = computeTotalPaymentAmount(cleanExtraAmount, draftOrderItems);
+      const starsEarned = computeTotalOrderStars(cleanExtraAmount, draftOrderItems);
       const nowIso = new Date().toISOString();
       const uniqueTxId = `TX-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
 
       const breakdownParts = [];
       if (draftOrderItems.length) {
-        breakdownParts.push(draftOrderItems.map(i => `${i.name} x${i.qty}`).join(', '));
+        breakdownParts.push(
+          draftOrderItems.map(i => `${i.name} x${i.qty} (₱${formatPeso((Number(i.qty) || 1) * (Number(i.pricePerUnit) || 0))})`).join(', ')
+        );
       }
-      if (cleanAmount > 0) {
-        breakdownParts.push(`₱${cleanAmount}`);
+      if (cleanExtraAmount > 0) {
+        breakdownParts.push(`Extra ₱${formatPeso(cleanExtraAmount)}`);
       }
-      const noteText = breakdownParts.length ? breakdownParts.join(' + ') : 'Star entry';
+      const noteText = breakdownParts.length ? breakdownParts.join(' + ') : `Auto payment ₱${formatPeso(totalPayment)}`;
 
       appState.transactions.unshift({
         id: uniqueTxId,
         timestamp: nowIso,
         clientId: client.id,
         clientName: client.name,
-        amount: cleanAmount,
+        amount: totalPayment,
         starsDelta: starsEarned,
         type: 'PURCHASE',
         note: noteText,
@@ -969,7 +1089,7 @@
         timestamp: nowIso,
         clientId: client.id,
         clientName: client.name,
-        amount: cleanAmount,
+        amount: totalPayment,
         starsEarned,
         totalStars: stats.balance,
         tierLabel: `${noteText} • ${stats.tierLabel}`,
@@ -983,7 +1103,8 @@
       saveState();
       renderSelectedOrderItems();
       renderAll();
-      showBanner('success', `Recorded for ${client.name}: +${starsEarned} ⭐ (${noteText}) • Balance: ${stats.balance} ⭐.`);
+      triggerBirthdayPopUpIfMatch(client, false);
+      showBanner('success', `Recorded ₱${formatPeso(totalPayment)} for ${client.name}: +${starsEarned} ⭐ (${noteText}) • Balance: ${stats.balance} ⭐.`);
     }
 
     function redeemReward(clientId, cost, rewardName) {
@@ -1142,58 +1263,79 @@
           const qr = qrcode(0, 'M');
           qr.addData(String(codeText));
           qr.make();
-          const svgTag = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+          const svgTag = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
           return svgTag.replace(
             '<svg ',
-            `<svg class="w-20 h-20 rounded-xl bg-white p-1.5 border border-latte-300 shrink-0 shadow-xs" aria-label="Scannable QR code for ${escapeHtml(codeText)}" `
+            `<svg class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white p-2 border-2 border-caramel-500/80 shrink-0 shadow-md" aria-label="Scannable QR code for ${escapeHtml(codeText)}" `
           );
         } catch (err) {
           console.error('QR generation fallback triggered:', err);
         }
       }
-      return `<div class="w-20 h-20 rounded-xl bg-white text-espresso-950 font-mono text-xs font-bold flex items-center justify-center border border-latte-300">${escapeHtml(codeText)}</div>`;
+      return `<div class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-white text-espresso-950 font-mono text-xs font-bold flex items-center justify-center border-2 border-caramel-500/80">${escapeHtml(codeText)}</div>`;
     }
 
     function downloadDigitalCardPng(client) {
       const stats = getClientStarStats(client);
       const canvas = document.createElement('canvas');
-      canvas.width = 720;
-      canvas.height = 420;
+      canvas.width = 780;
+      canvas.height = 460;
       const ctx = canvas.getContext('2d');
 
-      const grad = ctx.createLinearGradient(0, 0, 720, 420);
+      const grad = ctx.createLinearGradient(0, 0, 780, 460);
       grad.addColorStop(0, '#140c08');
-      grad.addColorStop(0.55, '#24140c');
-      grad.addColorStop(1, '#52301e');
+      grad.addColorStop(0.6, '#24140c');
+      grad.addColorStop(1, '#382014');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 720, 420);
+      ctx.fillRect(0, 0, 780, 460);
 
-      ctx.strokeStyle = '#c47d3b';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(18, 18, 684, 384);
+      ctx.strokeStyle = 'rgba(196, 125, 59, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(18, 18, 744, 424);
 
       ctx.fillStyle = '#c47d3b';
-      ctx.font = 'bold 20px Inter, sans-serif';
-      ctx.fillText('NEXT.CO COFFEE • SUKI LOYALTY CARD', 44, 66);
-
-      ctx.fillStyle = '#fbf8f4';
-      ctx.font = 'bold 34px Inter, sans-serif';
-      ctx.fillText(String(client.name || 'Suki Member'), 44, 132);
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText('NEXT.CO COFFEE • REWARD CARD', 44, 62);
 
       ctx.fillStyle = '#dcc5a6';
-      ctx.font = '600 22px Inter, sans-serif';
-      ctx.fillText(`Card ID: ${client.id}`, 44, 176);
-      if (client.contact) {
-        ctx.fillText(`Contact: ${client.contact}`, 44, 212);
+      ctx.font = '600 18px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('#Nextexperience', 736, 62);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#fbf8f4';
+      ctx.font = '800 36px Inter, sans-serif';
+      ctx.fillText(String(client.name || 'Suki Member'), 44, 134);
+
+      ctx.fillStyle = '#dcc5a6';
+      ctx.font = '600 20px Inter, sans-serif';
+      ctx.fillText(`ID: ${client.id}${client.contact ? `  •  ${client.contact}` : ''}`, 44, 174);
+      if (client.birthday) {
+        ctx.fillStyle = '#b89f82';
+        ctx.font = '500 17px Inter, sans-serif';
+        ctx.fillText(`Birthday: ${client.birthday}`, 44, 206);
       }
 
       ctx.fillStyle = '#c47d3b';
-      ctx.font = 'bold 32px Inter, sans-serif';
-      ctx.fillText(`Balance: ${stats.balance} ⭐`, 44, 286);
+      ctx.font = '800 34px Inter, sans-serif';
+      ctx.fillText(`${stats.balance} ⭐ Balance`, 44, 316);
 
       ctx.fillStyle = '#f5efe6';
       ctx.font = '500 18px Inter, sans-serif';
-      ctx.fillText(stats.tierLabel, 44, 326);
+      ctx.fillText(stats.tierLabel, 44, 356);
+
+      ctx.fillStyle = '#9c846b';
+      ctx.font = '500 14px Inter, sans-serif';
+      ctx.fillText('Scan QR code at counter to earn & redeem stars', 44, 404);
+
+      const qrBoxSize = 236;
+      const qrBoxX = 500;
+      const qrBoxY = 112;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+      ctx.strokeStyle = '#c47d3b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
 
       if (typeof qrcode === 'function') {
         try {
@@ -1201,17 +1343,19 @@
           qr.addData(String(client.id));
           qr.make();
           const count = qr.getModuleCount();
-          const qrSize = 180;
-          const qrX = 492;
-          const qrY = 115;
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
-          const cell = qrSize / count;
+          const pad = 16;
+          const innerSize = qrBoxSize - pad * 2;
+          const cell = innerSize / count;
           ctx.fillStyle = '#140c08';
           for (let r = 0; r < count; r++) {
             for (let c = 0; c < count; c++) {
               if (qr.isDark(r, c)) {
-                ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+                ctx.fillRect(
+                  qrBoxX + pad + c * cell,
+                  qrBoxY + pad + r * cell,
+                  Math.ceil(cell),
+                  Math.ceil(cell)
+                );
               }
             }
           }
@@ -1221,10 +1365,10 @@
       }
 
       const link = document.createElement('a');
-      link.download = `${client.id}-nextco-loyalty-card.png`;
+      link.download = `${client.id}-nextco-reward-card.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-      showBanner('success', `Downloaded loyalty card PNG for ${client.name} (${client.id}).`);
+      showBanner('success', `Downloaded Reward Card PNG for ${client.name} (${client.id}).`);
     }
 
     function exportCsv(filename, headers, rows) {
@@ -1251,13 +1395,14 @@
       }
       el.quickTestChips.innerHTML = appState.clients.map(c => {
         const stats = getClientStarStats(c);
+        const bdayBadge = isBirthdayToday(c.birthday) ? ' 🎂' : '';
         return `
           <button
             type="button"
             data-chip-id="${escapeHtml(c.id)}"
             class="chip-btn px-2.5 py-1.5 rounded-xl bg-latte-100 hover:bg-latte-200 active:scale-95 border border-latte-300 text-xs font-semibold text-espresso-900 transition cursor-pointer"
           >
-            ${escapeHtml(c.id)} • ${escapeHtml(c.name)} (${stats.balance}⭐)
+            ${escapeHtml(c.id)} • ${escapeHtml(c.name)} (${stats.balance}⭐)${bdayBadge}
           </button>
         `;
       }).join('');
@@ -1287,7 +1432,7 @@
         const isRedeem = item.type === 'REDEEM';
         const deltaText = isRedeem
           ? `${item.starsEarned} ⭐ redeemed`
-          : `+${item.starsEarned} ⭐ earned${Number(item.amount) > 0 ? ` (₱${item.amount})` : ''}`;
+          : `+${item.starsEarned} ⭐ earned • ₱${formatPeso(item.amount)}`;
 
         return `
           <div class="bubble-in rounded-2xl bg-white border border-latte-200 p-3.5 shadow-2xs space-y-1.5">
@@ -1311,7 +1456,7 @@
         if (!appState.clients.length) {
           el.customersTableBody.innerHTML = `
             <tr>
-              <td colspan="7" class="py-6 px-3 text-center text-xs text-espresso-600">
+              <td colspan="8" class="py-6 px-3 text-center text-xs text-espresso-600">
                 Walang nakalistang client. Mag-add sa <strong>Cards &amp; Suki</strong> tab o i-import ang sync file.
               </td>
             </tr>
@@ -1319,6 +1464,10 @@
         } else {
           el.customersTableBody.innerHTML = appState.clients.map(c => {
             const stats = getClientStarStats(c);
+            const bdayToday = isBirthdayToday(c.birthday);
+            const bdayCell = c.birthday
+              ? `${escapeHtml(c.birthday)}${bdayToday ? ' <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">🎂</span>' : ''}`
+              : '—';
             const redeemBtn = stats.balance >= 50
               ? `<button type="button" data-redeem-id="${escapeHtml(c.id)}" data-redeem-cost="50" data-redeem-label="Add-on / Pastry" class="redeem-btn px-2 py-1 rounded-lg bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-[11px] cursor-pointer">Redeem 50⭐</button>`
               : '';
@@ -1328,6 +1477,7 @@
               <tr class="hover:bg-latte-50/80">
                 <td class="py-2 px-2.5 font-mono font-bold text-espresso-900">${escapeHtml(c.id)}</td>
                 <td class="py-2 px-2.5 font-semibold text-espresso-950">${escapeHtml(c.name)}</td>
+                <td class="py-2 px-2.5 text-espresso-700 whitespace-nowrap">${bdayCell}</td>
                 <td class="py-2 px-2.5 text-right font-medium text-espresso-800">${stats.earned}</td>
                 <td class="py-2 px-2.5 text-right font-medium text-espresso-800">${stats.redeemed}</td>
                 <td class="py-2 px-2.5 text-right font-extrabold text-espresso-950">${stats.balance} ⭐</td>
@@ -1371,7 +1521,7 @@
                 <td class="py-2 px-2.5 text-espresso-700 whitespace-nowrap">${escapeHtml(dt)}</td>
                 <td class="py-2 px-2.5 font-mono font-bold text-espresso-900">${escapeHtml(tx.clientId)}</td>
                 <td class="py-2 px-2.5 font-semibold text-espresso-950">${escapeHtml(tx.clientName)}</td>
-                <td class="py-2 px-2.5 text-right font-medium text-espresso-900">₱${Number(tx.amount || 0)}</td>
+                <td class="py-2 px-2.5 text-right font-bold text-espresso-900">₱${formatPeso(tx.amount)}</td>
                 <td class="py-2 px-2.5 text-right font-bold ${Number(tx.starsDelta) >= 0 ? 'text-emerald-700' : 'text-amber-800'}">${escapeHtml(starStr)}</td>
                 <td class="py-2 px-2.5 text-espresso-700">${escapeHtml(tx.note || tx.type)}</td>
               </tr>
@@ -1385,8 +1535,8 @@
       if (!el.cardsGrid) return;
       if (!appState.clients.length) {
         el.cardsGrid.innerHTML = `
-          <div class="sm:col-span-2 rounded-3xl bg-white border border-latte-200 p-6 text-center text-xs text-espresso-700">
-            Walang loyalty card pa. Gamitin ang form sa itaas para gumawa ng bagong suki card at QR code.
+          <div class="rounded-3xl bg-white border border-latte-200 p-6 text-center text-xs text-espresso-700">
+            Walang reward card pa. Gamitin ang form sa itaas para gumawa ng bagong suki card at QR code.
           </div>
         `;
         return;
@@ -1394,30 +1544,47 @@
 
       el.cardsGrid.innerHTML = appState.clients.map(c => {
         const stats = getClientStarStats(c);
+        const bdayToday = isBirthdayToday(c.birthday);
         return `
-          <div class="rounded-3xl bg-espresso-900 text-latte-50 p-4 border border-espresso-800 shadow-sm flex flex-col justify-between gap-3">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 space-y-1">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-caramel-500">next.co coffee • ${escapeHtml(c.id)}</p>
-                <h3 class="text-base font-bold truncate">${escapeHtml(c.name)}</h3>
-                <p class="text-xs text-latte-300 truncate">${escapeHtml(c.contact || 'No contact')} ${c.birthday ? `• Bday ${escapeHtml(c.birthday)}` : ''}</p>
-                <p class="text-sm font-extrabold text-caramel-500 pt-1">${stats.balance} ⭐ Balance</p>
-                <p class="text-[11px] text-latte-200">${escapeHtml(stats.tierLabel)}</p>
-              </div>
-              ${buildCardQrSvg(c.id)}
+          <div class="rounded-3xl bg-gradient-to-br from-espresso-950 via-espresso-900 to-espresso-800 text-latte-50 p-5 border border-caramel-500/40 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-2 border-b border-espresso-800 pb-2.5">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-caramel-500">
+                next.co coffee • REWARD CARD
+              </span>
+              <span class="text-xs font-semibold text-latte-300 tracking-tight">#Nextexperience</span>
             </div>
-            <div class="flex items-center gap-2 pt-1 border-t border-espresso-800">
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="min-w-0 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-xl font-extrabold text-latte-50 truncate">${escapeHtml(c.name)}</h3>
+                  ${bdayToday ? `<span class="px-2 py-0.5 rounded-full bg-caramel-500 text-espresso-950 font-extrabold text-[10px]">🎂 BIRTHDAY TODAY</span>` : ''}
+                </div>
+                <p class="text-xs font-medium text-latte-300 truncate">
+                  ID: <span class="font-mono font-bold text-latte-100">${escapeHtml(c.id)}</span>
+                  ${c.contact ? ` • ${escapeHtml(c.contact)}` : ''}
+                  ${c.birthday ? ` • Bday ${escapeHtml(c.birthday)}` : ''}
+                </p>
+                <p class="text-lg font-extrabold text-caramel-500 pt-1">${stats.balance} ⭐ Balance</p>
+                <p class="text-xs text-latte-200">${escapeHtml(stats.tierLabel)}</p>
+              </div>
+              <div class="self-center sm:self-auto shrink-0">
+                ${buildCardQrSvg(c.id)}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-espresso-800">
               <button
                 type="button"
                 data-use-id="${escapeHtml(c.id)}"
-                class="use-card-btn flex-1 py-2 px-3 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-xs transition cursor-pointer"
+                class="use-card-btn flex-1 py-2.5 px-3 rounded-xl bg-caramel-500 hover:bg-caramel-600 text-espresso-950 font-bold text-xs transition cursor-pointer"
               >
                 Use in Scanner
               </button>
               <button
                 type="button"
                 data-dl-id="${escapeHtml(c.id)}"
-                class="dl-card-btn py-2 px-3 rounded-xl bg-espresso-800 hover:bg-espresso-700 text-latte-100 font-semibold text-xs border border-espresso-700 transition cursor-pointer"
+                class="dl-card-btn py-2.5 px-3.5 rounded-xl bg-espresso-800 hover:bg-espresso-700 text-latte-100 font-semibold text-xs border border-espresso-700 transition cursor-pointer"
               >
                 ⬇ PNG Card
               </button>
@@ -1444,12 +1611,21 @@
     function renderBeverageMenuEditor() {
       if (!el.beverageMenuEditorList) return;
       el.beverageMenuEditorList.innerHTML = appState.beverageMenu.map(bev => `
-        <div class="flex items-center justify-between gap-2 bg-latte-50 p-2 rounded-xl border border-latte-200">
+        <div class="grid grid-cols-12 items-center gap-2 bg-latte-50 p-2 rounded-xl border border-latte-200">
           <input
             type="text"
             data-bev-name-id="${escapeHtml(bev.id)}"
             value="${escapeHtml(bev.name)}"
-            class="bev-edit-name flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-latte-300 text-xs font-semibold"
+            class="bev-edit-name col-span-6 px-2.5 py-1.5 rounded-lg bg-white border border-latte-300 text-xs font-semibold"
+          />
+          <input
+            type="number"
+            min="0"
+            max="10000"
+            step="0.5"
+            data-bev-price-id="${escapeHtml(bev.id)}"
+            value="${Number(bev.price) || 0}"
+            class="bev-edit-price col-span-3 px-2 py-1.5 rounded-lg bg-white border border-latte-300 text-xs font-bold text-center"
           />
           <input
             type="number"
@@ -1457,13 +1633,12 @@
             max="500"
             data-bev-stars-id="${escapeHtml(bev.id)}"
             value="${Number(bev.stars) || 0}"
-            class="bev-edit-stars w-16 px-2 py-1.5 rounded-lg bg-white border border-latte-300 text-xs font-bold text-center"
+            class="bev-edit-stars col-span-2 px-2 py-1.5 rounded-lg bg-white border border-latte-300 text-xs font-bold text-center"
           />
-          <span class="text-[11px] font-bold text-espresso-700">⭐</span>
           <button
             type="button"
             data-del-bev-id="${escapeHtml(bev.id)}"
-            class="del-bev-btn px-2 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 text-[11px] font-bold cursor-pointer"
+            class="del-bev-btn col-span-1 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 text-[11px] font-bold cursor-pointer text-center"
           >
             ✕
           </button>
@@ -1501,6 +1676,12 @@
         el.subtabTransactions.addEventListener('click', () => switchExcelSubtab('transactions'));
       }
 
+      if (el.btnCloseBirthdayModal) {
+        el.btnCloseBirthdayModal.addEventListener('click', () => {
+          if (el.birthdayModal) el.birthdayModal.classList.add('hidden');
+        });
+      }
+
       if (el.btnToggleCamera) {
         el.btnToggleCamera.addEventListener('click', toggleCamera);
       }
@@ -1530,12 +1711,14 @@
           const existing = draftOrderItems.find(item => item.bevId === bev.id);
           if (existing) {
             existing.qty += qty;
+            existing.pricePerUnit = Number(bev.price) || 0;
             existing.starsPerUnit = Number(bev.stars) || 0;
           } else {
             draftOrderItems.push({
               bevId: bev.id,
               name: bev.name,
               qty,
+              pricePerUnit: Number(bev.price) || 0,
               starsPerUnit: Number(bev.stars) || 0,
             });
           }
@@ -1578,22 +1761,24 @@
             return;
           }
 
-          appState.clients.push({
+          const birthdayVal = (el.newClientBirthday.value || '').trim();
+          const newClient = {
             id: customId,
             name,
             contact: (el.newClientContact.value || '').trim(),
-            birthday: (el.newClientBirthday.value || '').trim(),
+            birthday: birthdayVal,
             baseStars: 0,
-          });
+          };
+          appState.clients.push(newClient);
 
           saveState();
           el.addClientForm.reset();
           renderAll();
-          showBanner('success', `Created loyalty card ${customId} for ${name}.`);
+          showBanner('success', `Created reward card ${customId} for ${name}.`);
+          triggerBirthdayPopUpIfMatch(newClient, true);
         });
       }
 
-      // Rate modal
       const btnOpenRateModal = document.getElementById('btnOpenRateModal');
       const btnCloseRateModal = document.getElementById('btnCloseRateModal');
       const btnCancelRate = document.getElementById('btnCancelRate');
@@ -1622,7 +1807,6 @@
         });
       }
 
-      // Beverage menu modal
       const btnOpenBeverageMenuModal = document.getElementById('btnOpenBeverageMenuModal');
       const btnCloseBeverageModal = document.getElementById('btnCloseBeverageModal');
       const btnAddNewBeverageMenu = document.getElementById('btnAddNewBeverageMenu');
@@ -1643,15 +1827,18 @@
       if (btnAddNewBeverageMenu) {
         btnAddNewBeverageMenu.addEventListener('click', () => {
           const name = (el.newBevName.value || '').trim();
-          const stars = Math.max(0, Math.min(500, Number(el.newBevStars.value) || 0));
+          const price = Math.max(0, Math.min(10000, Number(el.newBevPrice && el.newBevPrice.value) || 0));
+          const stars = Math.max(0, Math.min(500, Number(el.newBevStars && el.newBevStars.value) || 0));
           if (!name) return;
           appState.beverageMenu.push({
             id: `BEV-${Date.now()}`,
             name,
+            price,
             stars,
           });
           el.newBevName.value = '';
-          el.newBevStars.value = '5';
+          if (el.newBevPrice) el.newBevPrice.value = '95';
+          if (el.newBevStars) el.newBevStars.value = '4';
           renderBeverageMenuEditor();
         });
       }
@@ -1661,12 +1848,14 @@
           const updatedMenu = [];
           el.beverageMenuEditorList.querySelectorAll('.bev-edit-name').forEach(nameInput => {
             const id = nameInput.dataset.bevNameId;
+            const priceInput = el.beverageMenuEditorList.querySelector(`[data-bev-price-id="${id}"]`);
             const starsInput = el.beverageMenuEditorList.querySelector(`[data-bev-stars-id="${id}"]`);
             const cleanName = (nameInput.value || '').trim();
             if (cleanName) {
               updatedMenu.push({
                 id,
                 name: cleanName,
+                price: Math.max(0, Math.min(10000, Number(priceInput && priceInput.value) || 0)),
                 stars: Math.max(0, Math.min(500, Number(starsInput && starsInput.value) || 0)),
               });
             }
@@ -1677,16 +1866,16 @@
           saveState();
           closeBeverageModal();
           renderAll();
-          showBanner('success', 'Na-save ang star points ng bawat beverage.');
+          showBanner('success', 'Na-save ang presyo at star points ng bawat small iced drink.');
         });
       }
 
-      // Reset to clean state
       const btnResetDemo = document.getElementById('btnResetDemo');
       if (btnResetDemo) {
         btnResetDemo.addEventListener('click', () => {
           stopCamera();
           draftOrderItems = [];
+          lastBirthdayAlertKey = '';
           appState = cloneDefaultState();
           saveState();
           renderAll();
@@ -1700,7 +1889,6 @@
         });
       }
 
-      // Exports & Sync
       const btnExportCustomersCsv = document.getElementById('btnExportCustomersCsv');
       if (btnExportCustomersCsv) {
         btnExportCustomersCsv.addEventListener('click', () => {
@@ -1708,7 +1896,7 @@
             const st = getClientStarStats(c);
             return [c.id, c.name, c.contact || '', c.birthday || '', st.earned, st.redeemed, st.balance, st.tierLabel];
           });
-          exportCsv('nextco-customers.csv', ['Card ID', 'Name', 'Contact', 'Birthday', 'Earned', 'Redeemed', 'Balance', 'Reward Tier'], rows);
+          exportCsv('nextco-customers.csv', ['Card ID', 'Name', 'Contact', 'Birthday (MM/DD/YYYY)', 'Earned', 'Redeemed', 'Balance', 'Reward Tier'], rows);
         });
       }
 
@@ -1716,9 +1904,9 @@
       if (btnExportTxCsv) {
         btnExportTxCsv.addEventListener('click', () => {
           const rows = appState.transactions.map(tx => [
-            tx.id, tx.timestamp, tx.clientId, tx.clientName, tx.amount || 0, tx.starsDelta || 0, tx.note || tx.type
+            tx.id, tx.timestamp, tx.clientId, tx.clientName, formatPeso(tx.amount), tx.starsDelta || 0, tx.note || tx.type
           ]);
-          exportCsv('nextco-transactions.csv', ['TX ID', 'Timestamp', 'Card ID', 'Name', 'Amount', 'Stars Delta', 'Details'], rows);
+          exportCsv('nextco-transactions.csv', ['TX ID', 'Timestamp', 'Card ID', 'Name', 'Total Payment (₱)', 'Stars Delta', 'Details'], rows);
         });
       }
 
