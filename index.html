@@ -76,6 +76,15 @@
       animation: bubbleIn 0.25s ease-out forwards;
     }
 
+    @keyframes welcomeZoom {
+      0% { opacity: 0; transform: scale(0.94); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .welcome-enter {
+      animation: welcomeZoom 0.6s ease-out forwards;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -87,6 +96,77 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- Welcome Boot-Up Splash Overlay (Fades Out Smoothly) -->
+  <div
+    id="welcomeSplash"
+    class="fixed inset-0 z-[70] bg-gradient-to-br from-espresso-950 via-espresso-900 to-espresso-800 text-latte-50 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-1000 opacity-100"
+  >
+    <div class="welcome-enter max-w-md space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-caramel-500 text-espresso-950 text-3xl font-extrabold flex items-center justify-center shadow-lg">
+        ☕
+      </div>
+      <p class="text-xs font-bold uppercase tracking-[0.25em] text-caramel-500">#Nextexperience</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-latte-50 leading-snug">
+        Welcome to next.co coffee Reward System
+      </h1>
+      <p class="text-xs sm:text-sm text-latte-300">
+        Initializing counter terminal, reward cards &amp; live ledger...
+      </p>
+      <div class="w-40 h-1.5 mx-auto rounded-full bg-espresso-800 overflow-hidden">
+        <div class="h-full bg-caramel-500 w-full animate-pulse"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Password Lock Screen Overlay -->
+  <div
+    id="adminLockScreen"
+    class="fixed inset-0 z-[60] bg-espresso-950/95 backdrop-blur-md text-latte-50 flex items-center justify-center p-4"
+  >
+    <div class="bg-espresso-900 border border-caramel-500/40 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-caramel-500 text-espresso-950 text-2xl font-extrabold flex items-center justify-center">
+          🔒
+        </div>
+        <p class="text-[11px] font-bold uppercase tracking-widest text-caramel-500">next.co coffee • Terminal Lock</p>
+        <h2 class="text-lg font-extrabold text-latte-50">Admin Access Required</h2>
+        <p class="text-xs text-latte-300">
+          Ilagay ang admin password bago mag-operate sa system.
+        </p>
+      </div>
+
+      <form id="adminUnlockForm" class="space-y-3">
+        <div>
+          <label for="inputAdminPassword" class="block text-xs font-semibold text-latte-200 mb-1">
+            Admin Password
+          </label>
+          <input
+            id="inputAdminPassword"
+            type="password"
+            placeholder="Enter admin password..."
+            required
+            autocomplete="current-password"
+            class="w-full px-4 py-3 rounded-2xl bg-espresso-950 border border-espresso-700 focus:border-caramel-500 focus:ring-2 focus:ring-caramel-500/30 outline-none text-sm font-bold text-latte-50"
+          />
+          <p id="adminLockErrorText" class="hidden mt-1.5 text-xs font-semibold text-red-400">
+            Maling password. Subukan ulit.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-4 rounded-2xl bg-caramel-500 hover:bg-caramel-600 active:scale-[0.99] text-espresso-950 font-extrabold text-sm shadow-md transition cursor-pointer"
+        >
+          Unlock System
+        </button>
+      </form>
+
+      <p class="text-[11px] text-center text-latte-300/80">
+        Default password: <code class="font-bold text-caramel-500">nextco2026</code> (puwedeng palitan sa loob ng system)
+      </p>
+    </div>
+  </div>
 
   <!-- Top Bar / Brand Header -->
   <header class="sticky top-0 z-30 bg-espresso-900 text-latte-50 border-b border-espresso-800 shadow-sm">
@@ -114,6 +194,22 @@
           title="Adjust Extra Peso Star Rate"
         >
           ₱<span id="headerRateLabel">25</span> = ⭐1
+        </button>
+        <button
+          id="btnOpenPasswordSettings"
+          type="button"
+          class="px-2.5 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-700 active:scale-95 text-xs font-medium text-latte-100 border border-espresso-700 transition cursor-pointer"
+          title="Change Admin Password"
+        >
+          🔑
+        </button>
+        <button
+          id="btnLockSystemNow"
+          type="button"
+          class="px-2.5 py-2 rounded-xl bg-espresso-800 hover:bg-amber-900/70 active:scale-95 text-xs font-semibold text-caramel-500 border border-espresso-700 transition cursor-pointer"
+          title="Lock Counter Screen"
+        >
+          🔒 Lock
         </button>
       </div>
     </div>
@@ -539,6 +635,43 @@
 
   </main>
 
+  <!-- Change Admin Password Modal -->
+  <div id="passwordModal" class="hidden fixed inset-0 z-50 bg-espresso-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 border border-latte-200 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-espresso-900">Change Admin Password</h3>
+        <button id="btnClosePasswordModal" type="button" class="text-espresso-700 hover:text-espresso-950 font-bold px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-espresso-700">
+        Mag-set ng bagong admin password para sa pagbubukas at pag-unlock ng counter system.
+      </p>
+      <div class="space-y-2.5">
+        <div>
+          <label for="inputNewAdminPass" class="block text-xs font-semibold text-espresso-800 mb-1">New Password (min. 4 characters)</label>
+          <input
+            id="inputNewAdminPass"
+            type="password"
+            placeholder="Enter new password..."
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 font-bold text-sm"
+          />
+        </div>
+        <div>
+          <label for="inputConfirmAdminPass" class="block text-xs font-semibold text-espresso-800 mb-1">Confirm New Password</label>
+          <input
+            id="inputConfirmAdminPass"
+            type="password"
+            placeholder="Re-type new password..."
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-latte-50 border border-latte-300 font-bold text-sm"
+          />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelPassword" type="button" class="px-4 py-2 rounded-xl bg-latte-100 text-xs font-semibold text-espresso-800 cursor-pointer">Cancel</button>
+        <button id="btnSavePassword" type="button" class="px-4 py-2 rounded-xl bg-caramel-500 text-xs font-bold text-espresso-950 cursor-pointer">Save Password</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Reset Backup Warning Modal -->
   <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-espresso-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 border-2 border-red-300 shadow-2xl space-y-4">
@@ -701,7 +834,8 @@
   </footer>
 
   <script>
-    const STORAGE_KEY = 'nextco_loyalty_v5';
+    const STORAGE_KEY = 'nextco_loyalty_v6';
+    const DEFAULT_ADMIN_PASSWORD = 'nextco2026';
 
     const DEFAULT_BEVERAGE_MENU = [
       { id: 'BEV-1', name: 'Small Iced Spanish Latte', price: 95, stars: 4 },
@@ -712,6 +846,7 @@
     ];
 
     const DEFAULT_STATE = {
+      adminPassword: DEFAULT_ADMIN_PASSWORD,
       pesosPerStar: 25,
       beverageMenu: DEFAULT_BEVERAGE_MENU,
       clients: [],
@@ -719,8 +854,12 @@
       feed: [],
     };
 
-    function cloneDefaultState() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    function cloneDefaultState(preservePassword = null) {
+      const copy = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      if (preservePassword) {
+        copy.adminPassword = preservePassword;
+      }
+      return copy;
     }
 
     function loadState() {
@@ -739,6 +878,9 @@
         }));
 
         return {
+          adminPassword: typeof parsed.adminPassword === 'string' && parsed.adminPassword.length >= 4
+            ? parsed.adminPassword
+            : DEFAULT_ADMIN_PASSWORD,
           pesosPerStar: Number(parsed.pesosPerStar) > 0 ? Number(parsed.pesosPerStar) : 25,
           beverageMenu: normalizedMenu,
           clients: Array.isArray(parsed.clients) ? parsed.clients : [],
@@ -754,6 +896,59 @@
     let appState = loadState();
     let draftOrderItems = [];
     let lastBirthdayAlertKey = '';
+    let bootChimePlayed = false;
+
+    function playBootUpSound() {
+      if (bootChimePlayed) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      try {
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        if (ctx.state !== 'running') return;
+
+        bootChimePlayed = true;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 -> E5 -> G5 -> C6 warm boot chord
+        const now = ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.12 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.7);
+        });
+      } catch (audioErr) {
+        console.warn('Boot audio skipped:', audioErr);
+      }
+    }
+
+    function runWelcomeBootSequence() {
+      const splash = document.getElementById('welcomeSplash');
+      const lockInput = document.getElementById('inputAdminPassword');
+      if (!splash) return;
+
+      playBootUpSound();
+
+      setTimeout(() => {
+        splash.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          splash.classList.add('hidden');
+          if (lockInput) lockInput.focus();
+        }, 1000);
+      }, 2200);
+    }
 
     function saveState() {
       try {
@@ -765,6 +960,18 @@
     }
 
     const el = {
+      adminLockScreen: document.getElementById('adminLockScreen'),
+      adminUnlockForm: document.getElementById('adminUnlockForm'),
+      inputAdminPassword: document.getElementById('inputAdminPassword'),
+      adminLockErrorText: document.getElementById('adminLockErrorText'),
+      btnLockSystemNow: document.getElementById('btnLockSystemNow'),
+      btnOpenPasswordSettings: document.getElementById('btnOpenPasswordSettings'),
+      passwordModal: document.getElementById('passwordModal'),
+      btnClosePasswordModal: document.getElementById('btnClosePasswordModal'),
+      btnCancelPassword: document.getElementById('btnCancelPassword'),
+      btnSavePassword: document.getElementById('btnSavePassword'),
+      inputNewAdminPass: document.getElementById('inputNewAdminPass'),
+      inputConfirmAdminPass: document.getElementById('inputConfirmAdminPass'),
       headerRateLabel: document.getElementById('headerRateLabel'),
       previewClientName: document.getElementById('previewClientName'),
       previewTotalAmount: document.getElementById('previewTotalAmount'),
@@ -1720,6 +1927,67 @@
     }
 
     function bindEvents() {
+      // Admin Unlock & Lock
+      if (el.adminUnlockForm) {
+        el.adminUnlockForm.addEventListener('submit', e => {
+          e.preventDefault();
+          playBootUpSound();
+          const entered = String(el.inputAdminPassword.value || '');
+          if (entered === appState.adminPassword) {
+            el.adminLockErrorText.classList.add('hidden');
+            el.inputAdminPassword.value = '';
+            el.adminLockScreen.classList.add('hidden');
+            showBanner('success', 'System unlocked. Handa na ang counter terminal.');
+          } else {
+            el.adminLockErrorText.classList.remove('hidden');
+            el.inputAdminPassword.select();
+          }
+        });
+      }
+
+      if (el.btnLockSystemNow) {
+        el.btnLockSystemNow.addEventListener('click', () => {
+          stopCamera();
+          el.adminLockErrorText.classList.add('hidden');
+          el.inputAdminPassword.value = '';
+          el.adminLockScreen.classList.remove('hidden');
+          el.inputAdminPassword.focus();
+        });
+      }
+
+      // Change Admin Password Modal
+      const closePasswordModal = () => {
+        if (el.passwordModal) el.passwordModal.classList.add('hidden');
+        if (el.inputNewAdminPass) el.inputNewAdminPass.value = '';
+        if (el.inputConfirmAdminPass) el.inputConfirmAdminPass.value = '';
+      };
+
+      if (el.btnOpenPasswordSettings) {
+        el.btnOpenPasswordSettings.addEventListener('click', () => {
+          if (el.passwordModal) el.passwordModal.classList.remove('hidden');
+        });
+      }
+      if (el.btnClosePasswordModal) el.btnClosePasswordModal.addEventListener('click', closePasswordModal);
+      if (el.btnCancelPassword) el.btnCancelPassword.addEventListener('click', closePasswordModal);
+      if (el.btnSavePassword) {
+        el.btnSavePassword.addEventListener('click', () => {
+          const p1 = String(el.inputNewAdminPass.value || '').trim();
+          const p2 = String(el.inputConfirmAdminPass.value || '').trim();
+          if (p1.length < 4) {
+            showBanner('warning', 'Ang bagong password ay dapat hindi bababa sa 4 characters.');
+            return;
+          }
+          if (p1 !== p2) {
+            showBanner('error', 'Hindi magkatugma ang dalawang password na inilagay.');
+            return;
+          }
+          appState.adminPassword = p1;
+          saveState();
+          closePasswordModal();
+          showBanner('success', 'Na-update na ang Admin Password.');
+        });
+      }
+
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
       });
@@ -1947,11 +2215,11 @@
           stopCamera();
           draftOrderItems = [];
           lastBirthdayAlertKey = '';
-          appState = cloneDefaultState();
+          appState = cloneDefaultState(appState.adminPassword);
           saveState();
           closeResetModal();
           renderAll();
-          showBanner('info', 'Na-reset sa malinis na panimulang state (walang demo clients).');
+          showBanner('info', 'Na-reset sa malinis na panimulang state (naka-preserve ang Admin Password).');
         });
       }
 
@@ -1979,7 +2247,14 @@
       const btnExportSyncJson = document.getElementById('btnExportSyncJson');
       if (btnExportSyncJson) {
         btnExportSyncJson.addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+          const exportPayload = {
+            pesosPerStar: appState.pesosPerStar,
+            beverageMenu: appState.beverageMenu,
+            clients: appState.clients,
+            transactions: appState.transactions,
+            feed: appState.feed,
+          };
+          const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -2039,6 +2314,7 @@
 
     bindEvents();
     renderAll();
+    runWelcomeBootSequence();
   </script>
 </body>
 </html>
