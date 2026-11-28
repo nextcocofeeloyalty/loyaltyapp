@@ -2320,6 +2320,40 @@
 (function () {
   const SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxCRsqAb1YU8b8r-6L6mjq7QeQAUVLn_Bq39hRDaPnooT2rSuD0pVPAnoHc5dXDphW-/exec';
 
+  function renderSyncedFeedFromTransactions() {
+    const feedEl = document.getElementById('messengerFeed');
+    const badgeEl = document.getElementById('feedCountBadge');
+    if (!feedEl || typeof appState === 'undefined' || !Array.isArray(appState.transactions)) return;
+
+    const latestTxs = appState.transactions.slice(0, 25);
+    if (!latestTxs.length) return;
+
+    feedEl.innerHTML = latestTxs.map(tx => {
+      const stars = Number(tx.starsDelta ?? tx.starsEarned ?? tx.stars ?? 0);
+      const amount = Number(tx.amount ?? tx.totalAmount ?? 0);
+      const sign = stars >= 0 ? `+${stars}` : `${stars}`;
+      const timeLabel = tx.timestamp ? new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+      return `
+        <div class="bubble-in rounded-2xl bg-white border border-latte-200 p-3 shadow-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-espresso-950">${tx.clientName || tx.clientId || 'Suki'} (${tx.clientId || ''})</span>
+            <span class="text-[11px] font-semibold text-espresso-600">${timeLabel}</span>
+          </div>
+          <p class="text-xs text-espresso-800">${tx.note || tx.type || 'Order / Reward Update'}</p>
+          <div class="flex items-center justify-between pt-1 text-xs font-bold">
+            <span class="text-espresso-900">₱${amount.toFixed(2)}</span>
+            <span class="${stars >= 0 ? 'text-caramel-600' : 'text-red-700'}">${sign} ⭐</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (badgeEl) {
+      badgeEl.textContent = `${latestTxs.length} updates`;
+    }
+  }
+
   window.pushToGoogleSheet = async function (payload) {
     if (!SHEETS_WEB_APP_URL || SHEETS_WEB_APP_URL.includes('PASTE_YOUR_')) return;
     try {
@@ -2375,13 +2409,13 @@
         });
       }
 
-      if (changed) {
-        if (Array.isArray(appState.transactions)) {
-          appState.transactions.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
-        }
+      if (changed && Array.isArray(appState.transactions)) {
+        appState.transactions.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
         if (typeof saveState === 'function') saveState();
         if (typeof renderAll === 'function') renderAll();
       }
+
+      renderSyncedFeedFromTransactions();
     } catch (err) {
       console.warn('Google Sheets pull warning:', err);
     }
@@ -2430,6 +2464,7 @@
           if (client || tx) {
             window.pushToGoogleSheet({ client, transaction: tx });
           }
+          renderSyncedFeedFromTransactions();
         }, 120);
       });
     }
@@ -2446,6 +2481,7 @@
           if (client || tx) {
             window.pushToGoogleSheet({ client, transaction: tx });
           }
+          renderSyncedFeedFromTransactions();
         }, 150);
       }
     });
