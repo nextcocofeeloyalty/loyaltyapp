@@ -2316,5 +2316,152 @@
     renderAll();
     runWelcomeBootSequence();
   </script>
+  <script>
+(function () {
+  const SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxCRsqAb1YU8b8r-6L6mjq7QeQAUVLn_Bq39hRDaPnooT2rSuD0pVPAnoHc5dXDphW-/exec';
+
+  window.pushToGoogleSheet = async function (payload) {
+    if (!SHEETS_WEB_APP_URL || SHEETS_WEB_APP_URL.includes('PASTE_YOUR_')) return;
+    try {
+      await fetch(SHEETS_WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload || {}),
+      });
+    } catch (err) {
+      console.warn('Google Sheets push warning:', err);
+    }
+  };
+
+  window.pullFromGoogleSheet = async function () {
+    if (!SHEETS_WEB_APP_URL || SHEETS_WEB_APP_URL.includes('PASTE_YOUR_')) return;
+    try {
+      const res = await fetch(SHEETS_WEB_APP_URL, { cache: 'no-store' });
+      const data = await res.json();
+      if (!data || !data.ok) return;
+
+      let changed = false;
+
+      if (typeof appState !== 'undefined' && Array.isArray(appState.clients) && Array.isArray(data.clients)) {
+        const findClient = typeof findClientById === 'function'
+          ? findClientById
+          : (id) => appState.clients.find(c => String(c.id || '').trim().toUpperCase() === String(id || '').trim().toUpperCase());
+
+        data.clients.forEach(c => {
+          if (!c || !c.id) return;
+          const id = String(c.id).trim().toUpperCase();
+          if (!findClient(id)) {
+            appState.clients.push({
+              id,
+              name: c.name || id,
+              contact: c.contact || '',
+              birthday: c.birthday || '',
+              baseStars: Number(c.baseStars) || 0,
+            });
+            changed = true;
+          }
+        });
+      }
+
+      if (typeof appState !== 'undefined' && Array.isArray(appState.transactions) && Array.isArray(data.transactions)) {
+        const seenIds = new Set(appState.transactions.map(t => String(t.id)));
+        data.transactions.forEach(tx => {
+          if (tx && tx.id && !seenIds.has(String(tx.id))) {
+            appState.transactions.push(tx);
+            seenIds.add(String(tx.id));
+            changed = true;
+          }
+        });
+      }
+
+      if (changed) {
+        if (Array.isArray(appState.transactions)) {
+          appState.transactions.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+        }
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderAll === 'function') renderAll();
+      }
+    } catch (err) {
+      console.warn('Google Sheets pull warning:', err);
+    }
+  };
+
+  function grabLatestClientById(id) {
+    if (typeof appState === 'undefined' || !Array.isArray(appState.clients)) return null;
+    const target = String(id || '').trim().toUpperCase();
+    return appState.clients.find(c => String(c.id || '').trim().toUpperCase() === target) || null;
+  }
+
+  function grabLatestTxForClient(id) {
+    if (typeof appState === 'undefined' || !Array.isArray(appState.transactions) || !appState.transactions.length) return null;
+    const target = String(id || '').trim().toUpperCase();
+    return appState.transactions.find(t => String(t.clientId || '').trim().toUpperCase() === target) || appState.transactions[0] || null;
+  }
+
+  function bindAutoSyncHooks() {
+    const addForm = document.getElementById('addClientForm');
+    if (addForm && !addForm.dataset.sheetsBound) {
+      addForm.dataset.sheetsBound = '1';
+      addForm.addEventListener('submit', () => {
+        const rawId = (document.getElementById('newClientId')?.value || '').trim().toUpperCase();
+        const rawName = (document.getElementById('newClientName')?.value || '').trim();
+        setTimeout(() => {
+          const created = rawId
+            ? grabLatestClientById(rawId)
+            : (typeof appState !== 'undefined' && Array.isArray(appState.clients)
+                ? appState.clients.find(c => c.name === rawName) || appState.clients[appState.clients.length - 1]
+                : null);
+          if (created) {
+            window.pushToGoogleSheet({ client: created });
+          }
+        }, 120);
+      });
+    }
+
+    const purchaseForm = document.getElementById('purchaseForm');
+    if (purchaseForm && !purchaseForm.dataset.sheetsBound) {
+      purchaseForm.dataset.sheetsBound = '1';
+      purchaseForm.addEventListener('submit', () => {
+        const cid = (document.getElementById('inputCustomerId')?.value || '').trim().toUpperCase();
+        setTimeout(() => {
+          const client = grabLatestClientById(cid);
+          const tx = grabLatestTxForClient(cid);
+          if (client || tx) {
+            window.pushToGoogleSheet({ client, transaction: tx });
+          }
+        }, 120);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const label = (btn.textContent || '').toLowerCase();
+      if (label.includes('redeem')) {
+        const cid = (document.getElementById('inputCustomerId')?.value || '').trim().toUpperCase();
+        setTimeout(() => {
+          const client = cid ? grabLatestClientById(cid) : null;
+          const tx = cid ? grabLatestTxForClient(cid) : null;
+          if (client || tx) {
+            window.pushToGoogleSheet({ client, transaction: tx });
+          }
+        }, 150);
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    bindAutoSyncHooks();
+    setTimeout(() => window.pullFromGoogleSheet(), 400);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      window.pullFromGoogleSheet();
+    }
+  });
+})();
+</script>
 </body>
 </html>
