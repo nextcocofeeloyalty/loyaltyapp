@@ -2316,7 +2316,7 @@
     renderAll();
     runWelcomeBootSequence();
   </script>
-  <script>
+ <script>
 (function () {
   const SHEETS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxCRsqAb1YU8b8r-6L6mjq7QeQAUVLn_Bq39hRDaPnooT2rSuD0pVPAnoHc5dXDphW-/exec';
 
@@ -2368,6 +2368,11 @@
     }
   };
 
+  window.pushBeveragesToSheet = function () {
+    if (typeof appState === 'undefined' || !Array.isArray(appState.beverageMenu)) return;
+    window.pushToGoogleSheet({ beverages: appState.beverageMenu });
+  };
+
   window.pullFromGoogleSheet = async function () {
     if (!SHEETS_WEB_APP_URL || SHEETS_WEB_APP_URL.includes('PASTE_YOUR_')) return;
     try {
@@ -2409,10 +2414,34 @@
         });
       }
 
+      if (typeof appState !== 'undefined' && Array.isArray(data.beverages) && data.beverages.length) {
+        const cleanBevs = data.beverages
+          .filter(b => b && b.id && b.name)
+          .map(b => ({
+            id: String(b.id).trim(),
+            name: String(b.name).trim(),
+            price: Number(b.price) || 0,
+            stars: Number(b.stars) || 0,
+          }));
+
+        if (cleanBevs.length) {
+          const currentJson = JSON.stringify(appState.beverageMenu || []);
+          const nextJson = JSON.stringify(cleanBevs);
+          if (currentJson !== nextJson) {
+            appState.beverageMenu = cleanBevs;
+            changed = true;
+          }
+        }
+      }
+
       if (changed && Array.isArray(appState.transactions)) {
         appState.transactions.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      }
+
+      if (changed) {
         if (typeof saveState === 'function') saveState();
         if (typeof renderAll === 'function') renderAll();
+        if (typeof renderBeverageMenuEditor === 'function') renderBeverageMenuEditor();
       }
 
       renderSyncedFeedFromTransactions();
@@ -2472,7 +2501,16 @@
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
+      const btnId = btn.id || '';
       const label = (btn.textContent || '').toLowerCase();
+
+      if (btnId === 'btnAddNewBeverageMenu' || btnId === 'btnSaveBeverageMenu') {
+        setTimeout(() => {
+          window.pushBeveragesToSheet();
+        }, 140);
+        return;
+      }
+
       if (label.includes('redeem')) {
         const cid = (document.getElementById('inputCustomerId')?.value || '').trim().toUpperCase();
         setTimeout(() => {
